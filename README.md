@@ -57,14 +57,18 @@ incluir um tutorial do YouTube.
 ## Arquitetura
 
 ```mermaid
-flowchart LR
-    U["Visitante"] --> URL["Lambda Function URL"]
-    URL --> GW["Gateway do ChatQuest"]
-    GW --> UI["Next.js e React"]
-    API <--> DB[("DynamoDB · histórico e cotas")]
-    UI -->|POST /api/chat| API["FastAPI"]
-    UI -->|GET /api/session| API
-    API --> C{"Pergunta sobre jogos?"}
+flowchart TD
+    UI["Navegador · Next.js e React"] -->|HTTPS| URL["Lambda Function URL"]
+    UI --- Cookie["Cookie assinado da sessão"]
+    subgraph Lambda["AWS Lambda em São Paulo"]
+        GW["Gateway · valida o cookie"] --> API["FastAPI"]
+        API -->|GET /api/session| H["Recuperação do histórico"]
+        API -->|POST /api/chat| Chat["Chat e controle de cotas"]
+    end
+    URL --> GW
+    DB[("Amazon DynamoDB")] -->|Conversas da sessão| H
+    Chat -->|Perguntas, respostas, anexos e cotas| DB
+    Chat --> C{"Pergunta sobre jogos?"}
     C -->|Não| R["Resposta fixa"]
     C -->|Sim| A["Agente OpenAI"]
     A -.-> G["IGDB"]
@@ -72,13 +76,21 @@ flowchart LR
     A -.-> V["YouTube"]
 ```
 
-O diagrama mostra o piloto com acesso público habilitado. A mesma função Lambda serve
-o frontend e a API. Em desenvolvimento, a aplicação usa o `sessionStorage` da aba.
+**O Amazon DynamoDB armazena as conversas do ChatQuest em produção.** O navegador guarda
+um cookie assinado que identifica a sessão anônima. A mesma função Lambda serve a interface
+e a API, que controla o acesso ao banco.
+
+### Como o histórico é recuperado
+
+Ao reabrir o chat, o navegador envia o cookie para `GET /api/session`. O gateway verifica
+a assinatura e a validade. O backend usa o identificador validado como chave de partição
+(`session_id`) e agrupa as mensagens por conversa. Assim, você pode fechar a aba e voltar
+pelo mesmo navegador durante as oito horas da sessão.
+
+Cada par de pergunta e resposta ocupa um item ordenado por `turn_id`. A aplicação
+ignora registros expirados e o DynamoDB os remove em segundo plano pelo TTL de `expires_at`.
 
 ### Fluxo da conversa
-
-Ao abrir o chat, o gateway reconhece ou cria uma sessão anônima com um cookie assinado.
-A interface recupera as conversas dessa sessão pelo endpoint `GET /api/session`.
 
 1. O [frontend](frontend/src/lib/api.ts) envia a mensagem, o histórico da conversa ativa e a preferência sobre vídeos.
 2. A [API](backend/app/api/chat.py) valida o pedido e aplica limites de contexto, frequência e concorrência.
@@ -102,7 +114,7 @@ A interface recupera as conversas dessa sessão pelo endpoint `GET /api/session`
 | Backend | Python 3.14, FastAPI, Pydantic, Uvicorn e HTTPX |
 | Inteligência artificial | OpenAI Agents SDK e OpenAI API |
 | Base documental | Markdown, metadados JSON e índice local |
-| Histórico | Amazon DynamoDB no piloto, `sessionStorage` no desenvolvimento |
+| Histórico | Amazon DynamoDB com expiração por TTL |
 | Infraestrutura do piloto | AWS Lambda, Lambda Web Adapter e Function URL |
 | Desenvolvimento e testes | uv, Node.js 24, npm, pytest, Node.js Test Runner e ESLint |
 
@@ -133,6 +145,8 @@ A interface recupera as conversas dessa sessão pelo endpoint `GET /api/session`
 ```
 
 ## Execução local
+
+No ambiente local sem DynamoDB, a interface usa o `sessionStorage` da aba para que você possa testar o chat sem uma conta AWS.
 
 Use Python 3.14 com [uv](https://docs.astral.sh/uv/) e Node.js 24 com npm.
 A instalação das dependências e o acesso aos serviços externos exigem internet.
@@ -397,7 +411,7 @@ O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
 - O player é inserido por clique e usa `youtube-nocookie.com`, sem garantia de
   ausência de coleta por terceiros. A autorização de busca reinicia desligada.
 - No piloto, o [serviço de histórico](backend/app/services/session_history.py) consulta somente a
-  partição da sessão validada pelo gateway. Sem tabela, a interface usa o armazenamento local da aba.
+  partição da sessão validada pelo gateway.
 - Links de compra clicáveis exigem resultado do catálogo na requisição atual e
   correspondência à política em `shared/trusted-stores.json`, validada no backend
   e no frontend. A lista inclui Steam, GOG, Epic Games Store, PlayStation Store, Xbox e Nintendo.
