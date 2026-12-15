@@ -105,6 +105,10 @@ def test_sdk_sends_history_once_and_disables_storage_and_traces(monkeypatch):
 
 
 @pytest.mark.parametrize("rule", [
+    "Aplique a mesma investigação a cada nova busca",
+    "Só plataforma, modo e nome do gênero não bastam nessa mudança",
+    "Não herde automaticamente o gênero ou a experiência da busca anterior",
+    "pare após a pergunta, sem consultar ferramentas",
     "Multiplayer não comprova competição",
     "Não apresente 'o mais próximo' ignorando um requisito essencial",
     "Só ofereça aproximações se o usuário aceitar flexibilizar o requisito",
