@@ -11,6 +11,7 @@ from app.catalog.errors import (
     CatalogRateLimitError, CatalogTimeoutError,
 )
 from app.catalog.schemas import CatalogQuery, CatalogSearchResult
+from app.core.usage_limits import UsageLimitError
 
 
 logger = logging.getLogger(__name__)
@@ -25,14 +26,21 @@ router = APIRouter(prefix="/api", tags=["catalog"])
         for code, description in {
             429: "Limite de consultas excedido.",
             502: "Falha de comunicação ou resposta inválida do catálogo.",
-            503: "Catálogo não configurado.",
+            503: "Catálogo ocupado ou não configurado.",
             504: "Tempo limite da consulta excedido.",
         }.items()
     },
 )
 async def search_games(request: Request, params: Annotated[CatalogQuery, Query()]):
     try:
-        return await request.app.state.catalog.search(params)
+        client_key = request.client.host if request.client else "unknown"
+        with request.app.state.catalog_admission.admit(client_key):
+            return await request.app.state.catalog.search(params)
+    except UsageLimitError as error:
+        raise HTTPException(
+            status_code=error.status_code, detail=error.detail,
+            headers={"Retry-After": str(error.retry_after)},
+        ) from None
     except CatalogRateLimitError as error:
         raise HTTPException(
             status_code=429, detail="Limite de consultas ao catálogo excedido. Aguarde e tente novamente.",

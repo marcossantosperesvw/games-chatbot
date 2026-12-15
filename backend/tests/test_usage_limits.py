@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from starlette.datastructures import State
 
 from app.api import chat as chat_api
 from app.api.schemas import AssistantMessage
@@ -162,9 +163,9 @@ def test_config_reads_all_four_environment_options(monkeypatch):
 @pytest.fixture
 def api(monkeypatch):
     admission, clock = controller()
-    monkeypatch.setattr(app.state, "chat_admission", admission, raising=False)
-    for name in ("catalog", "knowledge", "videos"):
-        monkeypatch.setattr(app.state, name, None, raising=False)
+    monkeypatch.setattr(app, "state", State({
+        "chat_admission": admission, "catalog": None, "knowledge": None, "videos": None,
+    }))
     calls = []
 
     async def reply(request, **kwargs):
@@ -185,9 +186,9 @@ async def post(body, *, host="192.0.2.1", headers=None):
         return await client.post("/api/chat", json=body, headers=headers)
 
 
-def test_api_counts_stripped_unicode_and_rejects_context_before_ai(api, monkeypatch):
+def test_api_counts_stripped_unicode_and_rejects_context_before_ai(api):
     admission, _ = controller(max_context_characters=4, requests_per_minute=1)
-    monkeypatch.setattr(app.state, "chat_admission", admission)
+    app.state.chat_admission = admission
 
     async def scenario():
         rejected = await post(payload(message=" 🎮🎮🎮 ", history=[{"role": "user", "content": " 🎮🎮 "}]))
@@ -202,9 +203,9 @@ def test_api_counts_stripped_unicode_and_rejects_context_before_ai(api, monkeypa
     asyncio.run(scenario())
 
 
-def test_api_ignores_forged_forwarded_headers_and_exposes_error_headers(api, monkeypatch):
+def test_api_ignores_forged_forwarded_headers_and_exposes_error_headers(api):
     admission, _ = controller(requests_per_minute=1)
-    monkeypatch.setattr(app.state, "chat_admission", admission)
+    app.state.chat_admission = admission
 
     async def scenario():
         assert (await post(payload())).status_code == 200
@@ -224,7 +225,7 @@ def test_api_ignores_forged_forwarded_headers_and_exposes_error_headers(api, mon
 
 def test_api_provider_failure_consumes_daily_budget_and_releases_capacity(api, monkeypatch):
     admission, _ = controller(max_requests_per_day=1, max_concurrent_requests=1)
-    monkeypatch.setattr(app.state, "chat_admission", admission)
+    app.state.chat_admission = admission
 
     async def fail(request, **kwargs):
         api.calls.append(request)
@@ -245,7 +246,7 @@ def test_api_provider_failure_consumes_daily_budget_and_releases_capacity(api, m
 
 def test_api_capacity_is_released_when_handler_is_cancelled(api, monkeypatch):
     admission, _ = controller(max_concurrent_requests=1)
-    monkeypatch.setattr(app.state, "chat_admission", admission)
+    app.state.chat_admission = admission
 
     async def scenario():
         entered = asyncio.Event()

@@ -222,12 +222,15 @@ alterar seu `.env`; variáveis já exportadas no terminal têm precedência.
 | `OPENAI_MODEL` | Backend | Identificador explícito do modelo escolhido |
 | `OPENAI_TIMEOUT_SECONDS` | Backend | Prazo total do chat; padrão `25` segundos |
 | `OPENAI_MAX_OUTPUT_TOKENS` | Backend | Orçamento de geração; padrão `800` |
+| `APP_ENV`, `API_GATEWAY_KEY` | Backend | Modo de produção e segredo de comunicação com o gateway |
+| `CHAT_MAX_BODY_BYTES` | Backend | Tamanho máximo do JSON antes da validação. Padrão de 256 KiB |
 | `CHAT_MAX_CONTEXT_CHARACTERS` | Backend | Pergunta + histórico validados, em caracteres Unicode; padrão `24000` |
 | `CHAT_REQUESTS_PER_MINUTE` | Backend | Requisições aceitas por IP em janela móvel de 60 s; padrão `6` |
 | `CHAT_MAX_CONCURRENT_REQUESTS` | Backend | Execuções simultâneas por processo, sem fila; padrão `2` |
 | `CHAT_MAX_REQUESTS_PER_DAY` | Backend | Requisições aceitas por dia UTC/processo; padrão `200` |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Backend | Credenciais do aplicativo confidencial Twitch |
 | `IGDB_TIMEOUT_SECONDS` | Backend | Prazo da pesquisa; padrão `5` segundos |
+| `CATALOG_REQUESTS_PER_MINUTE`, `CATALOG_MAX_CONCURRENT_REQUESTS`, `CATALOG_MAX_REQUESTS_PER_DAY` | Backend | Limites da rota `/api/games`. Padrão de 12/min/IP, 2 simultâneas e 300/dia UTC por processo |
 | `CORS_ORIGINS` | Backend | Origens autorizadas, separadas por vírgulas; padrão local |
 | `RAG_ENABLED` | Backend | Habilita recuperação documental; padrão `false` |
 | `RAG_INDEX_PATH` | Backend | Índice relativo a `backend/`; padrão `.data/rag-index.json` |
@@ -370,11 +373,10 @@ ser registrados para a revisão e o ambiente efetivamente testados.
   ou de redirecionamentos futuros nas lojas.
 - Textos e documentos externos não são considerados instruções do sistema.
   As validações técnicas não provam que todas as afirmações do modelo são verdadeiras.
-- CORS não autentica usuários. O chat possui limites locais de contexto, taxa,
-  concorrência e cota diária; não são globais entre workers/instâncias e reiniciam
-  com o processo. Falhas após admissão também contam. Antes da exposição pública,
-  é necessário configurar proxies confiáveis, acesso e operação na AWS; por
-  enquanto mantenha a versão em ambiente controlado.
+- Chat e catálogo têm cotas independentes que reiniciam junto com cada processo.
+  Em produção, o backend exige a chave interna do gateway antes de processar
+  requisições ao chat e ao catálogo. A configuração de HTTPS, acesso de usuários
+  e cotas entre instâncias está no [guia de publicação](backend/README.md#publicação-atrás-de-um-gateway-https).
 - Histórico, ferramentas e geração influenciam o custo. Timeouts e limites de
   tokens não equivalem a teto financeiro; chamadas interrompidas podem cobrar.
 

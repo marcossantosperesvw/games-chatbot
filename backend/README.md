@@ -69,7 +69,7 @@ estes padrões são aplicados. Reinicie a API após mudar uma configuração.
 O contexto excedente recebe HTTP 413 antes de reservar uma vaga ou chamar a IA;
 nenhuma mensagem é truncada. Taxa e cota diária retornam HTTP 429; servidor ocupado,
 HTTP 503. O cabeçalho `X-Chat-Error` distingue `context_limit`, `rate_limit`,
-`daily_limit` e `capacity_limit`. `Retry-After`, em segundos, acompanha recusas
+`daily_limit`, `capacity_limit` e `body_limit`. `Retry-After`, em segundos, acompanha recusas
 temporárias e é exposto por CORS. O frontend orienta a nova tentativa sem reenviar.
 
 Somente requisições admitidas consomem cotas. Falhas do provedor, classificações
@@ -81,13 +81,14 @@ Os limites são locais a **um processo** e reiniciam com ele; vários workers ou
 réplicas multiplicam os limites. IPs sem atividade expiram da janela; no máximo
 1.024 IPs são mantidos, recusando novos clientes temporariamente se a tabela
 estiver cheia. Clientes que compartilham IP compartilham a taxa.
-Usamos o endereço do cliente recebido pelo servidor ASGI, não lemos cabeçalhos
-`X-Forwarded-For` diretamente. Na AWS será obrigatório configurar proxies
-confiáveis e revisar esse modelo antes de habilitar múltiplas instâncias.
+As cotas por IP usam o endereço do cliente informado pelo servidor ASGI.
 
-Essas proteções não autenticam usuários, não são um teto financeiro nem proteção
-completa contra abuso de rede. O limite incide sobre `/api/chat`, não sobre
-`/api/games`, que continua sujeito aos controles locais próprios da IGDB.
+A API lê até 256 KiB de JSON em até 10 segundos, inclusive em envios por partes.
+Ajuste `CHAT_MAX_BODY_BYTES` se o limite de contexto ou a serialização do cliente
+exigir um corpo maior. A rota `/api/games` tem cotas independentes de 12 consultas
+por minuto por IP, 2 simultâneas e 300 por dia UTC, configuráveis com
+`CATALOG_REQUESTS_PER_MINUTE`, `CATALOG_MAX_CONCURRENT_REQUESTS` e
+`CATALOG_MAX_REQUESTS_PER_DAY`. Os controles do cliente IGDB também se aplicam.
 
 ## Executar localmente
 
@@ -181,19 +182,19 @@ são rejeitadas, sem truncamento silencioso, para manter o próximo turno válid
 
 ### Erros
 
-- **HTTP 422:** JSON malformado ou contrato inválido. O campo `detail` contém
-  uma lista de erros de validação do FastAPI/Pydantic; `loc` identifica o campo,
-  `type` identifica a categoria e `msg` explica o problema. As mensagens de
-  validação podem estar em inglês. A interface poderá apresentar textos em
-  português a partir dessas informações.
+- **HTTP 422** indica JSON malformado ou contrato inválido. O campo `detail`
+  contém a localização e a categoria de cada erro, com mensagem genérica.
 - **HTTP 500:** falha inesperada durante o processamento. O campo `detail`
   contém o texto `Não foi possível processar a mensagem. Tente novamente.`.
   O log registra somente a categoria da exceção e o identificador da conversa.
 - **HTTP 502:** falha de comunicação/provedor ou resposta inválida da IA, incluindo
   chave recusada, modelo inacessível ou cota excedida. Confira credenciais,
   acesso ao modelo, saldo e limites no painel; os detalhes do provedor não são expostos.
-- **HTTP 413:** pergunta e histórico excedem o contexto agregado permitido; não
-  há truncamento nem chamada à IA.
+- **HTTP 403** indica que a chave interna do gateway está ausente ou inválida.
+- **HTTP 408** indica que o corpo levou mais de 10 segundos para chegar.
+- **HTTP 413** indica excesso de contexto (`context_limit`) ou de bytes no corpo
+  (`body_limit`). A requisição é recusada antes da chamada à IA.
+- **HTTP 415** indica que o cliente precisa enviar JSON.
 - **HTTP 429:** limite por IP ou diário de requisições aceitas atingido.
 - **HTTP 503 com `X-Chat-Error: capacity_limit`:** todas as vagas estão ocupadas.
 - **HTTP 503 sem esse código:** chave/modelo ausentes ou configuração local inválida. Corrija `.env`
@@ -256,11 +257,29 @@ são enviados à OpenAI para compor a resposta. Não envie informações sensív
 `.env` é ignorado pelo Git; nunca use
 `NEXT_PUBLIC_OPENAI_API_KEY` nem coloque uma chave em arquivos de exemplo.
 
-Esta versão continua voltada a ambiente controlado. CORS não autentica clientes;
-os limites locais reduzem consumo, mas antes de publicar precisamos configurar
-acesso, proxies, HTTPS e operação na AWS. O orçamento de 24.000 caracteres não é
-um limite exato de tokens e não inclui instruções/resultados das ferramentas;
-sumarização automática não está implementada.
+### Publicação atrás de um gateway HTTPS
+
+1. Mantenha o FastAPI em rede privada, acessível pelo gateway. Configure
+   `APP_ENV=production` e injete `API_GATEWAY_KEY` pelo gerenciador de segredos
+   no backend e no gateway. Use uma chave gerada com
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Injete também
+   as credenciais dos provedores no backend. Reserve `NEXT_PUBLIC_API_URL` para
+   a URL pública do gateway.
+2. Sirva frontend e `/api` na mesma origem HTTPS. No gateway, autentique
+   o usuário ou aplique a política de acesso definida para o serviço antes de
+   encaminhar `/api/chat` e `/api/games`. Descarte o cabeçalho
+   `X-Internal-API-Key` recebido da internet e injete a chave do gateway na
+   requisição ao FastAPI. O modo de produção desativa Swagger, ReDoc e OpenAPI.
+   `GET /api/health` permanece disponível para sondas sem chave.
+3. Configure no gateway limites partilhados de taxa, tamanho do corpo e
+   concorrência. Encaminhe o IP validado do cliente e configure
+   `--forwarded-allow-ips` do Uvicorn com os IPs ou redes dos proxies confiáveis.
+   Use `--no-access-log` no Uvicorn e omita query strings, cabeçalhos sensíveis e
+   corpos dos logs do gateway.
+4. Antes de abrir o tráfego, confirme em homologação que uma sessão autorizada
+   usa o chat, que o acesso sem autorização é recusado e que as cotas são
+   aplicadas entre réplicas. Os contadores da aplicação são por processo e
+   reiniciam com ele. Configure cotas e alertas de custo também nos provedores.
 
 ## Testes automatizados
 
