@@ -1,24 +1,39 @@
-# Games Advisor Chatbot
+# ChatQuest
 
 Assistente web para descobrir jogos e esclarecer dúvidas sobre plataformas.
 Combina conversas contextualizadas, catálogo IGDB, recuperação de documentos
 locais (RAG) e tutoriais do YouTube exibidos na própria conversa.
 
+![Tela inicial do ChatQuest no computador, com histórico lateral e quatro sugestões de perguntas](docs/screenshots/inicio-desktop.png)
+
 ## Navegação
 
+- [Capturas de tela](#capturas-de-tela)
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias](#tecnologias)
 - [Arquitetura](#arquitetura)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Execução local](#execução-local)
 - [Configuração](#configuração)
+- [Deploy na AWS](#deploy-na-aws)
+- [Deploy em host controlado](docs/deploy.md)
 - [Base documental e RAG](#base-documental-e-rag)
 - [API](#api)
 - [Testes e qualidade](#testes-e-qualidade)
 - [Segurança, privacidade e custos](#segurança-privacidade-e-custos)
 - [Solução de problemas](#solução-de-problemas)
-- [Limitações e evolução](#limitações-e-evolução)
 - [Documentação complementar](#documentação-complementar)
+
+## Capturas de tela
+
+No celular, escolha uma sugestão ou escreva sua pergunta. A segunda captura
+mostra uma resposta de demonstração com um link verificado para a Steam.
+
+<p align="center">
+  <img src="docs/screenshots/inicio-celular.png" width="35%" alt="Tela inicial no celular com sugestões de perguntas e opção de incluir tutoriais">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/recomendacao-celular.png" width="35%" alt="Conversa de demonstração com recomendação de Portal 2 para dois jogadores no PC e link para a Steam">
+</p>
 
 ## Funcionalidades
 
@@ -70,7 +85,7 @@ Navegador: Next.js / React
                 │ POST /api/chat — JSON
                 ▼
 Backend: FastAPI
-  └── Validação → serviço do chat → agente OpenAI
+  └── Validação → admissão → classificador de escopo → agente OpenAI
                                       │ ferramentas, conforme a pergunta
                                       ├── IGDB: metadados e lojas
                                       ├── RAG: documentos do índice local
@@ -83,8 +98,13 @@ Navegador: mensagem, links aprovados e eventual vídeo
 1. O usuário envia uma mensagem na conversa selecionada.
 2. O frontend envia identificador, mensagem atual, histórico anterior e autorização
    opcional para vídeos, sem repetir a mensagem atual no histórico.
-3. O FastAPI valida os dados e chama o serviço do chat.
-4. O serviço carrega as instruções, prepara o contexto e executa o agente.
+3. O [FastAPI](backend/app/application.py) valida o esquema e a
+   [rota do chat](backend/app/api/chat.py) aplica os limites de contexto, taxa,
+   concorrência e cota diária antes de admitir a requisição.
+4. O [serviço do chat](backend/app/services/chat_service.py) carrega as instruções
+   do agente e consulta a OpenAI para classificar o escopo. Pedidos fora do escopo
+   recebem uma resposta fixa. Os demais seguem para o agente, com o mesmo prazo
+   total de execução.
 5. O modelo pode pedir esclarecimentos, responder conceitos gerais ou solicitar
    ferramentas. Não existe uma consulta IGDB obrigatória antes de toda pergunta.
 6. As ferramentas executam no backend e devolvem dados ao modelo, que compõe a resposta.
@@ -94,13 +114,21 @@ Navegador: mensagem, links aprovados e eventual vídeo
 O UUID identifica a conversa; não autentica um usuário. O backend não mantém
 memória permanente: o histórico é reenviado em cada mensagem.
 
+O [cliente HTTP do frontend](frontend/src/lib/api.ts) chama a API diretamente
+do navegador. O backend carrega o índice RAG e inicializa os clientes das
+integrações no ciclo de vida da aplicação. A
+[rota de catálogo](backend/app/api/catalog.py) usa o mesmo cliente IGDB que o
+agente e funciona independentemente da OpenAI.
+
 ## Estrutura do repositório
 
 ```text
 chatbot/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py          # FastAPI, CORS e ciclo de vida
+│   │   ├── main.py          # Entrada da API independente
+│   │   ├── application.py   # FastAPI, CORS e ciclo de vida
+│   │   ├── deployment.py    # Gateway do piloto e frontend estático
 │   │   ├── api/             # Rotas HTTP e contratos de entrada/saída
 │   │   ├── services/        # Coordenação da execução do chat
 │   │   ├── agents/          # Configuração e instruções Markdown do agente
@@ -128,7 +156,9 @@ chatbot/
 ├── knowledge/               # Documentos Markdown e metadados JSON do RAG
 ├── shared/                  # Política de lojas e casos de validação comuns
 ├── docs/                    # Guias técnicos e decisões de arquitetura
-└── template.yaml            # Esboço AWS SAM; sem recursos de deploy definidos
+├── deploy/                  # Publicação no Lambda e no Lightsail
+├── Dockerfile               # Build do frontend e da API
+└── template.yaml            # Infraestrutura do piloto no AWS Lightsail
 ```
 
 ## Execução local
@@ -138,8 +168,9 @@ chatbot/
 - Python 3.14 e [uv](https://docs.astral.sh/uv/).
 - Node.js 24 para executar também os testes TypeScript nativos do frontend
   (ambiente usado no desenvolvimento) e npm.
-- Acesso à internet e credenciais OpenAI para respostas reais.
-- Credenciais Twitch/IGDB para recomendações fundamentadas no catálogo.
+- Acesso à internet para instalar dependências e usar integrações externas.
+- Chave e modelo OpenAI para respostas reais.
+- Credenciais Twitch/IGDB para consulta ao catálogo e links de lojas.
 - Chave YouTube Data API v3 somente para habilitar tutoriais.
 
 Embora o Next.js instalado aceite Node.js a partir de 20.9, use Node.js 24 para
@@ -154,9 +185,11 @@ cp -n backend/.env.example backend/.env
 cp -n frontend/.env.example frontend/.env.local
 ```
 
-Edite `backend/.env`, preenchendo `OPENAI_API_KEY`, `OPENAI_MODEL`,
-`IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`. Nunca compartilhe esses valores.
-O modelo é uma escolha explícita: não há modelo padrão definido no código.
+Edite `backend/.env`, preenchendo `OPENAI_API_KEY` e `OPENAI_MODEL` para
+usar o chat. Preencha também `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET` se
+quiser habilitar o catálogo. Os dois servidores podem iniciar com os exemplos
+intactos, e `GET /api/health` permite verificar a API antes de configurar
+credenciais. Mantenha os segredos no backend e escolha o modelo explicitamente.
 O [guia do backend](backend/README.md) explica a configuração da OpenAI;
 o [guia IGDB](docs/igdb-catalog.md) explica o aplicativo confidencial da Twitch.
 
@@ -202,6 +235,15 @@ desenvolvimento, não uma configuração de produção.
 
 ### 4. Conferir o funcionamento
 
+Com os dois processos ativos, confira a resposta da API:
+
+```bash
+curl -fsS http://localhost:8000/api/health
+```
+
+O JSON deve conter `"status":"online"`. Com chave e modelo OpenAI
+configurados, teste também pela interface:
+
 1. Abra a interface e envie um pedido, como “Quero um jogo cooperativo para PC”.
 2. Responda às perguntas de esclarecimento e confira a recomendação e suas fontes.
 3. Crie outra conversa, alterne pelo menu e atualize a aba para testar a sessão.
@@ -210,6 +252,19 @@ desenvolvimento, não uma configuração de produção.
 
 Requisições reais ao chat podem gerar cobrança OpenAI. O health check apenas
 confirma que o backend responde: não testa credenciais, saldo ou todas as integrações.
+
+## Deploy na AWS
+
+O piloto usa [AWS Lambda em São Paulo](docs/aws-lambda.md) com uma URL HTTPS.
+O mesmo domínio serve o frontend estático e a API. O navegador mostra um
+formulário de acesso e recebe um cookie de sessão de até oito horas.
+O endpoint `GET /api/health` responde sem autenticação. O chat e o catálogo
+exigem a senha do piloto. Uma resposta positiva do health check confirma
+que a aplicação iniciou. Teste também uma mensagem para validar a OpenAI.
+
+Para um serviço de contêineres com um nó, veja a
+[alternativa no Lightsail](docs/aws-deploy.md). Para executar o frontend
+e a API separadamente, consulte o [guia de host controlado](docs/deploy.md).
 
 ## Configuração
 
@@ -220,27 +275,41 @@ alterar seu `.env`; variáveis já exportadas no terminal têm precedência.
 | --- | --- | --- |
 | `OPENAI_API_KEY` | Backend | Chave obrigatória para gerar respostas |
 | `OPENAI_MODEL` | Backend | Identificador explícito do modelo escolhido |
-| `OPENAI_TIMEOUT_SECONDS` | Backend | Prazo total do chat; padrão `25` segundos |
-| `OPENAI_MAX_OUTPUT_TOKENS` | Backend | Orçamento de geração; padrão `800` |
+| `APP_ENV`, `API_GATEWAY_KEY` | Backend | Modo de produção e segredo de comunicação com o gateway |
+| `CHAT_MAX_BODY_BYTES` | Backend | Tamanho máximo do JSON antes da validação. Padrão de 256 KiB |
+| `CATALOG_REQUESTS_PER_MINUTE`, `CATALOG_MAX_CONCURRENT_REQUESTS`, `CATALOG_MAX_REQUESTS_PER_DAY` | Backend | Limites da rota `/api/games`. Padrão de 12/min/IP, 2 simultâneas e 300/dia UTC por processo |
+| `OPENAI_TIMEOUT_SECONDS` | Backend | Prazo compartilhado pela classificação e pela geração. Padrão `25`, faixa de 1 a 25 segundos |
+| `OPENAI_MAX_OUTPUT_TOKENS` | Backend | Orçamento da resposta do agente. Padrão `800`, faixa inteira de 16 a 2048 |
+| `CHAT_MAX_CONTEXT_CHARACTERS` | Backend | Pergunta e histórico validados, em caracteres Unicode. Padrão `24000`, faixa inteira de 1 a 204000 |
+| `CHAT_REQUESTS_PER_MINUTE` | Backend | Requisições aceitas por IP em janela móvel de 60 s. Padrão `6`, faixa inteira de 1 a 1000 |
+| `CHAT_MAX_CONCURRENT_REQUESTS` | Backend | Execuções simultâneas por processo, sem fila. Padrão `2`, faixa inteira de 1 a 100 |
+| `CHAT_MAX_REQUESTS_PER_DAY` | Backend | Requisições aceitas por processo e dia UTC. Padrão `200`, faixa inteira de 1 a 100000 |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Backend | Credenciais do aplicativo confidencial Twitch |
-| `IGDB_TIMEOUT_SECONDS` | Backend | Prazo da pesquisa; padrão `5` segundos |
-| `CORS_ORIGINS` | Backend | Origens autorizadas, separadas por vírgulas; padrão local |
+| `IGDB_TIMEOUT_SECONDS` | Backend | Prazo da pesquisa. Padrão `5`, faixa de 1 a 15 segundos |
+| `CORS_ORIGINS` | Backend | Origens autorizadas, separadas por vírgulas e sem barra final. Em produção, a lista começa vazia. Padrão local `http://localhost:3000,http://127.0.0.1:3000` |
 | `RAG_ENABLED` | Backend | Habilita recuperação documental; padrão `false` |
-| `RAG_INDEX_PATH` | Backend | Índice relativo a `backend/`; padrão `.data/rag-index.json` |
+| `RAG_INDEX_PATH` | Backend | Caminho absoluto ou relativo a `backend/`. Padrão `.data/rag-index.json` |
 | `RAG_ALLOW_SYNTHETIC` | Backend | Permite documentos fictícios; padrão `false` |
-| `RAG_MIN_SCORE` | Backend | Corte do ranking; padrão `0.35`, não confiança factual |
+| `RAG_MIN_SCORE` | Backend | Corte do ranking. Padrão `0.35`, faixa de 0 a 1 |
 | `YOUTUBE_API_KEY` | Backend | Chave opcional para tutoriais |
-| `YOUTUBE_TIMEOUT_SECONDS` | Backend | Prazo da busca; padrão `5` segundos |
-| `YOUTUBE_MAX_SEARCHES_PER_DAY` | Backend | Teto local por processo/dia UTC; padrão `30` |
-| `YOUTUBE_PREFERRED_CHANNEL_IDS` | Backend | IDs de canais revisados; opcional, vazio por padrão |
+| `YOUTUBE_TIMEOUT_SECONDS` | Backend | Prazo da busca. Padrão `5`, faixa de 1 a 5 segundos |
+| `YOUTUBE_MAX_SEARCHES_PER_DAY` | Backend | Teto por processo e dia UTC. Padrão `30`, faixa inteira de 1 a 1000 |
+| `YOUTUBE_PREFERRED_CHANNEL_IDS` | Backend | IDs de canais revisados, separados por vírgulas. Vazio por padrão |
 | `NEXT_PUBLIC_API_URL` | Frontend | Endereço público da API; padrão `http://localhost:8000` |
 
 Variáveis `NEXT_PUBLIC_*` são públicas e incorporadas ao frontend durante o build.
 Nunca coloque chaves nelas. Para outro ambiente, ajuste a URL da API antes de
 `npm run build` e autorize a origem correta em `CORS_ORIGINS`.
 
-Sem configuração IGDB, o catálogo fica indisponível. Sem YouTube, o chat continua
-textual. Sem índice RAG habilitado e válido, não há recuperação documental.
+Use `true` ou `false` nas variáveis booleanas do RAG. Valores inválidos nos
+limites `CHAT_*` impedem o backend de iniciar. Chave ou modelo OpenAI ausentes
+deixam o health check disponível, mas o chat retorna HTTP 503. IGDB, YouTube e
+RAG ficam disponíveis conforme as respectivas credenciais e configurações.
+Os leitores e validadores ficam nos módulos de
+[IA](backend/app/core/config.py), [admissão](backend/app/core/usage_limits.py),
+[IGDB](backend/app/catalog/config.py), [RAG](backend/app/rag/config.py),
+[YouTube](backend/app/videos/youtube.py), [CORS](backend/app/application.py) e
+[cliente HTTP](frontend/src/lib/api.ts).
 
 ## Base documental e RAG
 
@@ -302,11 +371,13 @@ Antes de executar o agente, a API classifica a mensagem atual com o contexto
 recente. Pedidos fora de jogos recebem uma resposta fixa e não acionam as
 ferramentas. A classificação usa uma chamada adicional à OpenAI.
 
-Limites principais: mensagem de até 4.000 caracteres, histórico de até 50 mensagens
-e saída de até 4.000 caracteres. Campos desconhecidos são rejeitados.
-Erros incluem `422` (entrada inválida), `502` (provedor/saída inválida), `503`
-(indisponibilidade/configuração) e `504` (timeout); o catálogo também pode retornar
-`429`. O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
+Limites principais: mensagem de até 4.000 caracteres, histórico de até 50 mensagens,
+pergunta + histórico de até 24.000 caracteres por padrão e saída de até 4.000
+caracteres. Nenhum contexto é cortado silenciosamente. Campos desconhecidos são
+rejeitados. Erros incluem `413` (contexto agregado), `422` (entrada inválida), `429`
+(taxa/cota), `502` (provedor/saída inválida), `503` (ocupado ou indisponível) e `504`
+(timeout). Cabeçalhos `X-Chat-Error` e `Retry-After` permitem distinguir recusas.
+O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
 
 ## Testes e qualidade
 
@@ -364,8 +435,10 @@ ser registrados para a revisão e o ambiente efetivamente testados.
   ou de redirecionamentos futuros nas lojas.
 - Textos e documentos externos não são considerados instruções do sistema.
   As validações técnicas não provam que todas as afirmações do modelo são verdadeiras.
-- CORS não autentica usuários. Sem proteção pública contra abuso e orçamento
-  global, esta versão deve permanecer em ambiente controlado.
+- Chat e catálogo têm cotas independentes que reiniciam junto com cada processo.
+  Em produção, o backend exige a chave interna do gateway antes de processar
+  requisições ao chat e ao catálogo. A configuração de HTTPS, acesso de usuários
+  e cotas entre instâncias está no [guia de publicação](backend/README.md#publicação-atrás-de-um-gateway-https).
 - Histórico, ferramentas e geração influenciam o custo. Timeouts e limites de
   tokens não equivalem a teto financeiro; chamadas interrompidas podem cobrar.
 
@@ -394,6 +467,9 @@ ser registrados para a revisão e o ambiente efetivamente testados.
 | [RAG operacional](docs/rag-usage.md) | Indexação, busca, configuração e segurança |
 | [Base de conhecimento](knowledge/README.md) | Formato dos documentos e metadados |
 | [YouTube](docs/youtube-tutorials.md) | Configuração, autorização, player e limites |
+| [AWS Lambda](docs/aws-lambda.md) | Publicação do piloto, autenticação, atualização de credenciais e validação |
+| [Lightsail](docs/aws-deploy.md) | Alternativa com Docker e CloudFormation |
+| [Host controlado](docs/deploy.md) | Build, execução dos serviços, validação e rollback em host controlado |
 
 Os guias técnicos detalham a configuração e os limites das integrações.
 

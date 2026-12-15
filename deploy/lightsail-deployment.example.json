@@ -1,0 +1,30 @@
+{
+  "serviceName": "games-chatbot-pilot",
+  "containers": {
+    "chatbot": {
+      "image": ":games-chatbot-pilot.chatbot.1",
+      "environment": {
+        "PILOT_PASSWORD": "",
+        "OPENAI_API_KEY": "",
+        "OPENAI_MODEL": "",
+        "IGDB_CLIENT_ID": "",
+        "IGDB_CLIENT_SECRET": "",
+        "YOUTUBE_API_KEY": "",
+        "RAG_ENABLED": "false"
+      },
+      "ports": { "8080": "HTTP" }
+    }
+  },
+  "publicEndpoint": {
+    "containerName": "chatbot",
+    "containerPort": 8080,
+    "healthCheck": {
+      "path": "/api/health",
+      "healthyThreshold": 2,
+      "unhealthyThreshold": 3,
+      "intervalSeconds": 15,
+      "timeoutSeconds": 5,
+      "successCodes": "200"
+    }
+  }
+}

@@ -1,19 +1,24 @@
-"""Evita que mensagens brutas do SDK exponham conteúdo do provedor nos logs."""
+"""Evita registrar requisições, respostas e URLs das integrações."""
 
 import logging
 
 
-class AgentLogFilter(logging.Filter):
-    def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = "Evento do Agents SDK; detalhes omitidos por privacidade."
-        record.args = ()
-        record.exc_info = None
-        record.exc_text = None
-        record.stack_info = None
-        return True
+class ProviderLogRecordFactory:
+    def __init__(self, factory):
+        self.factory = factory
+
+    def __call__(self, *args, **kwargs) -> logging.LogRecord:
+        record = self.factory(*args, **kwargs)
+        if record.name.split(".", 1)[0] in {"openai", "httpx", "httpcore"}:
+            record.msg = "Evento de integração. Detalhes omitidos por privacidade."
+            record.args = ()
+            record.exc_info = None
+            record.exc_text = None
+            record.stack_info = None
+        return record
 
 
-def configure_agent_logging() -> None:
-    logger = logging.getLogger("openai.agents")
-    if not any(isinstance(item, AgentLogFilter) for item in logger.filters):
-        logger.addFilter(AgentLogFilter())
+def configure_provider_logging() -> None:
+    factory = logging.getLogRecordFactory()
+    if not isinstance(factory, ProviderLogRecordFactory):
+        logging.setLogRecordFactory(ProviderLogRecordFactory(factory))

@@ -1,4 +1,4 @@
-"""Decide se a mensagem atual pertence ao escopo do Chat Jogos."""
+"""Decide se a mensagem atual pertence ao escopo do ChatQuest."""
 
 import json
 
