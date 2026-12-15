@@ -1,4 +1,6 @@
-# Publicar o ChatQuest pelo Console da AWS
+# Publicar o ChatQuest no Lightsail
+
+Este guia descreve a opção com contêiner. Confira se a conta tem cota para criar serviços de contêineres na região. Para o piloto com função HTTPS, consulte o [guia do Lambda](aws-lambda.md).
 
 O piloto usa um único serviço de contêineres do Amazon Lightsail em São Paulo (`sa-east-1`). O FastAPI serve a API e as páginas estáticas exportadas pelo Next.js. O navegador envia mensagens para `/api/chat` no mesmo domínio HTTPS. O Lightsail fornece o endereço e o certificado. [Endpoint público do Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services.html).
 
@@ -129,7 +131,7 @@ aws lightsail push-container-image --service-name games-chatbot-pilot \
 ## 6. Conferir, atualizar e encerrar
 
 - Abra o domínio HTTPS seguido de `/api/health`. A resposta deve conter `"status":"online"`. Essa é a única rota pública.
-- Abra a raiz do domínio em uma janela privada. Entre com o usuário `piloto` e a senha definida no Console. Confira o chat e a página de privacidade. Uma mensagem de teste verifica a integração real e pode gerar cobrança da OpenAI.
+- Abra a raiz do domínio em uma janela privada. Preencha a senha no formulário. Para clientes HTTP com Basic, use o usuário `piloto` e a mesma senha. Confira o chat e a página de privacidade. Uma mensagem de teste verifica a integração real e pode gerar cobrança da OpenAI.
 - Para atualizar, reconstrua a imagem com o código atualizado, repita o envio e escolha a nova versão na etapa 5. Para reverter, reutilize a imagem validada anterior com as credenciais vigentes.
 - Para encerrar a cobrança do nó, abra **CloudFormation → Stacks → games-chatbot-pilot** em São Paulo. Após confirmar que deseja remover também as imagens e o endereço, escolha **Delete** e acompanhe até `DELETE_COMPLETE`. [Cobrança e exclusão no Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-faq-containers.html).
 
