@@ -98,7 +98,7 @@ def test_sdk_sends_history_once_and_disables_storage_and_traces(monkeypatch):
     assert sent[0]["input"] == history + [{"role": "user", "content": "O que recomenda?"}]
     assert sent[0]["store"] is False
     assert sent[0]["max_output_tokens"] == 800
-    assert "Chat Jogos" in sent[0]["instructions"]
+    assert "ChatQuest" in sent[0]["instructions"]
     assert sent[0]["instructions"] == game_agent.load_instructions()
     assert configs[0].tracing_disabled is True
     assert clients[0].is_closed()

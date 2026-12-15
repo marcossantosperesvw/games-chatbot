@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { useChat } from "@/hooks/use-chat";
 
+import { Brand, BRAND_NAME } from "./brand";
 import { ChatComposer } from "./chat-composer";
 import { ConversationSidebar } from "./conversation-sidebar";
 import { Icon } from "./icon";
@@ -15,10 +16,6 @@ const SUGGESTIONS = [
   ["cloud", "Como funciona o Steam Cloud?"],
   ["gamepad", "Como conectar meu controle ao PC?"],
 ] as const;
-
-function Brand() {
-  return <span className="brand"><Icon name="gamepad" size={34} />Chat Jogos</span>;
-}
 
 export function Chat() {
   const chat = useChat();
@@ -74,7 +71,7 @@ export function Chat() {
           <h1>
             <span className="mobile"><Brand /></span>
             <span className="desktop truncate" title={chat.activeConversation?.title}>
-              {chat.activeConversation?.title ?? "Chat Jogos"}
+              {chat.activeConversation?.title ?? BRAND_NAME}
             </span>
           </h1>
           <button type="button" className="new-chat" disabled={!chat.isReady}
@@ -98,8 +95,8 @@ export function Chat() {
           <div className="welcome-scroll">
             <div className="welcome column">
               <div className="landscape" aria-hidden="true" />
-              <h2>O que vamos jogar ou aprender hoje?</h2>
-              <p>Escolha uma sugestão ou mande sua pergunta.</p>
+              <h2>Qual é a sua próxima missão?</h2>
+              <p>Descubra um jogo, peça um tutorial ou tire uma dúvida.</p>
               <div className="suggestions">
                 {SUGGESTIONS.map(([icon, text]) => (
                   <button key={icon} type="button" onClick={() => {

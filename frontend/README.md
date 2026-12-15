@@ -1,6 +1,6 @@
-# Interface do Chat Jogos
+# Interface do ChatQuest
 
-Interface web do Chat Jogos, construída com Next.js, React, TypeScript e
+Interface web do ChatQuest, construída com Next.js, React, TypeScript e
 Tailwind CSS. Usa a API FastAPI para conversar com o agente; as credenciais ficam
 no backend. Consulte o [README principal](../README.md) para configurar o projeto completo.
 

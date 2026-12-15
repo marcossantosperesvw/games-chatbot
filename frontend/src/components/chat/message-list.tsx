@@ -2,13 +2,14 @@ import { useEffect, useRef } from "react";
 
 import { recommendationSegments } from "@/lib/recommendations";
 import type { ChatMessage } from "@/types/chat";
+import { Brand } from "./brand";
 import { Icon } from "./icon";
 import { TutorialVideo } from "./tutorial-video";
 
 function AssistantReply({ message }: { message: ChatMessage }) {
   return (
     <>
-      <h2 className="assistant-name"><Icon name="gamepad" size={24} />Chat Jogos</h2>
+      <h2 className="assistant-name"><Brand size={24} /></h2>
       {recommendationSegments(message.content, message.store_links).map((part, index) =>
         part.kind === "text" ? (
           <p key={index}>

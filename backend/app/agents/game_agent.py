@@ -28,7 +28,7 @@ def load_instructions() -> str:
 
 def create_game_agent(settings: AISettings, client: AsyncOpenAI, *, enable_videos=False) -> Agent[CatalogContext]:
     return Agent(
-        name="Chat Jogos",
+        name="ChatQuest",
         instructions=load_instructions(),
         model=OpenAIResponsesModel(model=settings.model, openai_client=client),
         model_settings=ModelSettings(

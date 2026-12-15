@@ -1,6 +1,6 @@
 # Backend
 
-API FastAPI do Chat Jogos. Coordena o agente OpenAI e as integrações com IGDB,
+API FastAPI do ChatQuest. Coordena o agente OpenAI e as integrações com IGDB,
 documentos locais e YouTube. O frontend consome as rotas HTTP descritas abaixo.
 
 Para a visão geral e os pré-requisitos, consulte o [README principal](../README.md).

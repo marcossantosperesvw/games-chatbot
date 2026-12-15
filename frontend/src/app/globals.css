@@ -19,7 +19,7 @@ body {
   font-family: "Inter Variable", Arial, sans-serif;
 }
 
-h1, h2, h3, .brand, .assistant-name { font-family: var(--display); }
+h1, h2, h3, .brand { font-family: var(--display); }
 a { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
 button, .consent, input[type="checkbox"] { cursor: pointer; }
 button:disabled, input:disabled, textarea:disabled { cursor: not-allowed; }
@@ -70,7 +70,7 @@ svg { flex: none; }
   border-bottom: 1px solid var(--line);
 }
 
-.brand, .assistant-name {
+.brand {
   display: inline-flex;
   align-items: center;
   gap: .6rem;
@@ -79,7 +79,8 @@ svg { flex: none; }
   letter-spacing: -.04em;
 }
 
-.brand svg, .assistant-name svg { color: var(--mint); }
+.brand svg, .brand-suffix { color: var(--mint); }
+.brand-suffix { display: inline-block; transform: skewX(-10deg); }
 .sidebar h2 {
   display: flex;
   justify-content: space-between;
@@ -224,7 +225,8 @@ svg { flex: none; }
   color: var(--ink);
 }
 .assistant { display: flex; flex-direction: column; align-items: start; gap: .875rem; }
-.assistant-name { font-size: 1.1rem; margin-bottom: -.5rem; }
+.assistant-name { display: flex; margin-bottom: -.5rem; }
+.assistant-name .brand { font-size: 1.1rem; }
 .game-card, .tutorial {
   width: min(100%, 36rem);
   overflow: hidden;
