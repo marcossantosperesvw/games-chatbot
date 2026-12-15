@@ -1,201 +1,149 @@
-# ChatQuest
+<p align="center">
+  <img src="docs/chatquest.png" alt="Controle de videogame do ChatQuest" width="96" />
+</p>
 
-Assistente web para descobrir jogos e esclarecer dúvidas sobre plataformas.
-Combina conversas contextualizadas, catálogo IGDB, recuperação de documentos
-locais (RAG) e tutoriais do YouTube exibidos na própria conversa.
+<h1 align="center">ChatQuest</h1>
 
-![Tela inicial do ChatQuest no computador, com histórico lateral e quatro sugestões de perguntas](docs/screenshots/inicio-desktop.png)
+<p align="center">
+  Descubra seu próximo jogo, tire dúvidas sobre plataformas e encontre tutoriais em uma conversa em português.
+</p>
 
-## Navegação
+<p align="center">
+  <a href="#capturas-de-tela">Capturas&nbsp;de&nbsp;tela</a>
+  &nbsp;|&nbsp;
+  <a href="#arquitetura">Arquitetura</a>
+  &nbsp;|&nbsp;
+  <a href="#execução-local">Execução&nbsp;local</a>
+  &nbsp;|&nbsp;
+  <a href="#deploy-na-aws">Deploy&nbsp;na&nbsp;AWS</a>
+</p>
 
-- [Capturas de tela](#capturas-de-tela)
-- [Funcionalidades](#funcionalidades)
-- [Tecnologias](#tecnologias)
-- [Arquitetura](#arquitetura)
-- [Estrutura do repositório](#estrutura-do-repositório)
-- [Execução local](#execução-local)
-- [Configuração](#configuração)
-- [Deploy na AWS](#deploy-na-aws)
-- [Deploy em host controlado](docs/deploy.md)
-- [Base documental e RAG](#base-documental-e-rag)
-- [API](#api)
-- [Testes e qualidade](#testes-e-qualidade)
-- [Segurança, privacidade e custos](#segurança-privacidade-e-custos)
-- [Solução de problemas](#solução-de-problemas)
-- [Documentação complementar](#documentação-complementar)
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.14-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.14" />
+  <img src="https://img.shields.io/badge/FastAPI-API-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Next.js-16-111111?style=flat-square&logo=next.js&logoColor=white" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/AWS-Lambda-FF9900?style=flat-square&logo=awslambda&logoColor=white" alt="AWS Lambda" />
+</p>
+
+## Visão geral
+
+“Quero um jogo cooperativo” já é suficiente para começar. O ChatQuest pergunta onde vocês vão jogar,
+se vão dividir a tela ou jogar pela internet e que tipo de experiência procuram. Ao sugerir um título,
+ele descreve como seria uma partida e explica por que o jogo combina com a dupla.
+
+A conversa também pode começar com uma dúvida sobre o Steam Cloud ou sobre como conectar um controle
+ao PC. Para responder, o assistente pode consultar documentos sobre a plataforma e, com sua autorização,
+incluir um tutorial do YouTube.
+
+## Principais recursos
+
+- **Recomendações personalizadas.** Se você trocar a dupla por uma aventura solo, o assistente retoma as perguntas para entender o que você procura.
+- **Catálogo de jogos.** Busca por título, plataforma, gênero e modo de jogo na IGDB.
+- **Capas e lojas.** A recomendação final pode incluir a capa do jogo e links verificados de lojas como Steam e GOG.
+- **Respostas com fontes.** A busca opcional em documentos locais (RAG) identifica os trechos usados na explicação.
+- **Tutoriais no chat.** Você decide quando buscar vídeos e o player só carrega ao clicar.
+- **Histórico da sessão.** No computador ou no celular, você pode alternar entre conversas e recuperar rascunhos ao recarregar a aba.
 
 ## Capturas de tela
 
-No celular, escolha uma sugestão ou escreva sua pergunta. A segunda captura
-mostra uma resposta de demonstração com um link verificado para a Steam.
+![Tela inicial do ChatQuest no computador, com histórico lateral e sugestões de perguntas](docs/screenshots/inicio-desktop.png)
 
 <p align="center">
-  <img src="docs/screenshots/inicio-celular.png" width="35%" alt="Tela inicial no celular com sugestões de perguntas e opção de incluir tutoriais">
+  <img src="docs/screenshots/inicio-celular.png" width="35%" alt="Tela inicial no celular com sugestões de perguntas e opção de incluir tutoriais" />
   &nbsp;&nbsp;
-  <img src="docs/screenshots/recomendacao-celular.png" width="35%" alt="Conversa de demonstração com recomendação de Portal 2 para dois jogadores no PC e link para a Steam">
+  <img src="docs/screenshots/recomendacao-celular.png" width="35%" alt="Conversa de demonstração no celular com recomendação de Portal 2 para dois jogadores no PC e link para a Steam" />
 </p>
-
-## Funcionalidades
-
-- Conversas em português, com histórico usado para contextualizar respostas.
-- Verificação de escopo antes do agente: pedidos fora de jogos recebem uma resposta
-  fixa, inclusive continuações de assuntos externos.
-- Investigação de preferências antes de recomendar jogos em pedidos ambíguos.
-- Pesquisa de jogos por nome ou filtros de plataforma, gênero e modo via IGDB.
-- Links de compra provenientes do catálogo, sujeitos à lista de lojas permitidas.
-- RAG opcional sobre documentos curados, com filtros e identificação dos trechos.
-- Busca opcional de tutoriais no YouTube, autorizada pelo usuário, com player
-  carregado por clique e sem reprodução automática.
-- Múltiplas conversas e rascunhos na sessão da aba, recuperáveis pelo menu lateral.
-- Interface responsiva, estados de carregamento e erros com preservação do rascunho.
-
-As instruções do agente exigem consultar o catálogo antes de recomendar títulos.
-Essa orientação depende do comportamento do modelo; não constitui uma garantia
-determinística de correção. O sistema não possui busca web geral, não executa
-compras e não consulta preços ou estoque em tempo real.
-
-## Tecnologias
-
-| Camada | Tecnologia | Papel no projeto |
-| --- | --- | --- |
-| Interface | Next.js 16, React 19, TypeScript | Páginas, componentes e contratos tipados |
-| Estilização | Tailwind CSS 4 | Layout responsivo e identidade visual |
-| Execução do frontend | Node.js e npm | Servidor Next.js, dependências, build e testes |
-| API | Python 3.14, FastAPI, Pydantic | Rotas REST, validação e respostas JSON |
-| Servidor da API | Uvicorn | Execução da aplicação FastAPI |
-| Agente | OpenAI Agents SDK e OpenAI API | Geração de respostas e uso de ferramentas |
-| Integrações HTTP | HTTPX | Comunicação com IGDB/Twitch e YouTube |
-| Recuperação documental | Índice JSON local, BM25 ou embeddings opcionais | Busca de evidências para o agente |
-| Histórico | `sessionStorage` do navegador | Conversas temporárias, sem banco ou login |
-| Qualidade | pytest, Node.js Test Runner, ESLint e TypeScript | Testes e verificações estáticas |
-
-As versões exatas das dependências estão em `backend/uv.lock` e
-`frontend/package-lock.json`. Não é necessário instalar LangChain, banco vetorial,
-filas ou microsserviços para executar este MVP.
 
 ## Arquitetura
 
-O monorepo reúne dois componentes de uma aplicação: frontend e backend.
-O frontend não acessa diretamente a OpenAI nem recebe suas credenciais.
-
-```text
-Navegador: Next.js / React
-  ├── Interface e estado das conversas
-  └── sessionStorage da aba
-                │ POST /api/chat — JSON
-                ▼
-Backend: FastAPI
-  └── Validação → admissão → classificador de escopo → agente OpenAI
-                                      │ ferramentas, conforme a pergunta
-                                      ├── IGDB: metadados e lojas
-                                      ├── RAG: documentos do índice local
-                                      └── YouTube: tutoriais, se autorizados
-                │ resposta JSON validada
-                ▼
-Navegador: mensagem, links aprovados e eventual vídeo
+```mermaid
+flowchart LR
+    UI["Next.js e React"] <--> S["sessionStorage da aba"]
+    UI -->|POST /api/chat| API["FastAPI"]
+    API --> C{"Pergunta sobre jogos?"}
+    C -->|Não| R["Resposta fixa"]
+    C -->|Sim| A["Agente OpenAI"]
+    A -.-> G["IGDB"]
+    A -.-> K["Documentos locais"]
+    A -.-> V["YouTube"]
 ```
 
-1. O usuário envia uma mensagem na conversa selecionada.
-2. O frontend envia identificador, mensagem atual, histórico anterior e autorização
-   opcional para vídeos, sem repetir a mensagem atual no histórico.
-3. O [FastAPI](backend/app/application.py) valida o esquema e a
-   [rota do chat](backend/app/api/chat.py) aplica os limites de contexto, taxa,
-   concorrência e cota diária antes de admitir a requisição.
-4. O [serviço do chat](backend/app/services/chat_service.py) carrega as instruções
-   do agente e consulta a OpenAI para classificar o escopo. Pedidos fora do escopo
-   recebem uma resposta fixa. Os demais seguem para o agente, com o mesmo prazo
-   total de execução.
-5. O modelo pode pedir esclarecimentos, responder conceitos gerais ou solicitar
-   ferramentas. Não existe uma consulta IGDB obrigatória antes de toda pergunta.
-6. As ferramentas executam no backend e devolvem dados ao modelo, que compõe a resposta.
-7. O backend verifica limites de saída, URLs e marcadores de fontes/anexos.
-8. O frontend associa a resposta à conversa de origem e atualiza a sessão local.
+### Fluxo da conversa
 
-O UUID identifica a conversa; não autentica um usuário. O backend não mantém
-memória permanente: o histórico é reenviado em cada mensagem.
+1. O [frontend](frontend/src/lib/api.ts) envia a mensagem, o histórico da conversa ativa e a preferência sobre vídeos.
+2. A [API](backend/app/api/chat.py) valida o pedido e aplica limites de contexto, frequência e concorrência.
+3. O [serviço de chat](backend/app/services/chat_service.py) verifica se a pergunta é sobre jogos. Pedidos fora do tema recebem uma resposta fixa.
+4. O [agente](backend/app/agents/game_agent.md) pode pedir mais detalhes, responder diretamente ou consultar as ferramentas abaixo.
+5. O backend valida a resposta e os anexos. A interface exibe o resultado e atualiza o histórico da aba.
 
-O [cliente HTTP do frontend](frontend/src/lib/api.ts) chama a API diretamente
-do navegador. O backend carrega o índice RAG e inicializa os clientes das
-integrações no ciclo de vida da aplicação. A
-[rota de catálogo](backend/app/api/catalog.py) usa o mesmo cliente IGDB que o
-agente e funciona independentemente da OpenAI.
+## Ferramentas do agente
+
+| Ferramenta | Função | Integração |
+| --- | --- | --- |
+| [`search_games`](backend/app/tools/catalog.py) | Busca jogos, capas e páginas de lojas. | IGDB e Twitch |
+| [`search_knowledge`](backend/app/tools/knowledge.py) | Recupera trechos de documentos sobre jogos e plataformas. | Índice local com BM25 ou embeddings |
+| [`search_videos`](backend/app/tools/videos.py) | Encontra tutoriais que podem ser reproduzidos no chat. | YouTube Data API v3 |
+
+## Stack
+
+| Camada | Tecnologias |
+| --- | --- |
+| Frontend | Next.js 16, React 19, TypeScript e Tailwind CSS 4 |
+| Backend | Python 3.14, FastAPI, Pydantic, Uvicorn e HTTPX |
+| Inteligência artificial | OpenAI Agents SDK e OpenAI API |
+| Base documental | Markdown, metadados JSON e índice local |
+| Histórico | `sessionStorage` do navegador |
+| Infraestrutura do piloto | AWS Lambda, Lambda Web Adapter e Function URL |
+| Desenvolvimento e testes | uv, Node.js 24, npm, pytest, Node.js Test Runner e ESLint |
 
 ## Estrutura do repositório
 
 ```text
-chatbot/
+.
 ├── backend/
 │   ├── app/
-│   │   ├── main.py          # Entrada da API independente
-│   │   ├── application.py   # FastAPI, CORS e ciclo de vida
-│   │   ├── deployment.py    # Gateway do piloto e frontend estático
-│   │   ├── api/             # Rotas HTTP e contratos de entrada/saída
-│   │   ├── services/        # Coordenação da execução do chat
-│   │   ├── agents/          # Configuração e instruções Markdown do agente
-│   │   ├── tools/           # Ferramentas de catálogo, documentos e vídeos
-│   │   ├── catalog/         # Cliente IGDB, filtros e validação de lojas
-│   │   ├── rag/             # Ingestão, índice, busca e CLI documental
-│   │   ├── videos/          # Cliente YouTube e contratos dos anexos
-│   │   ├── core/            # Configuração, erros e logs
-│   │   └── conversations/   # Reservado; sem persistência de servidor
-│   ├── scripts/             # Utilitários auxiliares
-│   ├── tests/               # Testes, fixtures e casos de avaliação
-│   ├── .env.example         # Variáveis documentadas, sem segredos
-│   ├── pyproject.toml
-│   └── uv.lock
+│   │   ├── agents/          # Instruções do agente
+│   │   ├── api/             # Rotas e contratos HTTP
+│   │   ├── catalog/         # Integração com a IGDB
+│   │   ├── core/            # Configuração e limites de uso
+│   │   ├── rag/             # Indexação e recuperação de documentos
+│   │   ├── services/        # Fluxo da conversa
+│   │   ├── tools/           # Ferramentas do agente
+│   │   └── videos/          # Integração com o YouTube
+│   └── tests/
 ├── frontend/
-│   ├── src/
-│   │   ├── app/             # Páginas, layout, estilos e privacidade
-│   │   ├── components/chat/ # Chat, menu, formulário, mensagens e vídeo
-│   │   ├── hooks/           # Coordenação do estado e dos envios
-│   │   ├── lib/             # Cliente HTTP, sessão e validações
-│   │   └── types/           # Tipos do contrato e das conversas
-│   ├── tests/
-│   ├── .env.example
-│   └── package-lock.json
-├── knowledge/               # Documentos Markdown e metadados JSON do RAG
-├── shared/                  # Política de lojas e casos de validação comuns
-├── docs/                    # Guias técnicos e decisões de arquitetura
-├── deploy/                  # Publicação no Lambda e no Lightsail
+│   ├── src/                 # Páginas, componentes e estado da sessão
+│   └── tests/
+├── knowledge/               # Documentos e metadados do RAG
+├── shared/                  # Política de lojas e casos de teste comuns
+├── docs/                    # Guias técnicos e capturas de tela
+├── deploy/                  # Scripts de publicação na AWS
 ├── Dockerfile               # Build do frontend e da API
-└── template.yaml            # Infraestrutura do piloto no AWS Lightsail
+└── template.yaml            # Infraestrutura alternativa no Lightsail
 ```
 
 ## Execução local
 
-### Pré-requisitos
+Use Python 3.14 com [uv](https://docs.astral.sh/uv/) e Node.js 24 com npm.
+A instalação das dependências e o acesso aos serviços externos exigem internet.
 
-- Python 3.14 e [uv](https://docs.astral.sh/uv/).
-- Node.js 24 para executar também os testes TypeScript nativos do frontend
-  (ambiente usado no desenvolvimento) e npm.
-- Acesso à internet para instalar dependências e usar integrações externas.
-- Chave e modelo OpenAI para respostas reais.
-- Credenciais Twitch/IGDB para consulta ao catálogo e links de lojas.
-- Chave YouTube Data API v3 somente para habilitar tutoriais.
+### Configuração inicial
 
-Embora o Next.js instalado aceite Node.js a partir de 20.9, use Node.js 24 para
-seguir os comandos de teste deste projeto sem configuração adicional.
-
-### 1. Preparar os ambientes
-
-Na raiz do repositório, crie os arquivos locais **apenas se ainda não existirem**:
+Na raiz do projeto, copie os exemplos. A opção `-n` preserva os arquivos locais que já existem.
 
 ```bash
 cp -n backend/.env.example backend/.env
 cp -n frontend/.env.example frontend/.env.local
 ```
 
-Edite `backend/.env`, preenchendo `OPENAI_API_KEY` e `OPENAI_MODEL` para
-usar o chat. Preencha também `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET` se
-quiser habilitar o catálogo. Os dois servidores podem iniciar com os exemplos
-intactos, e `GET /api/health` permite verificar a API antes de configurar
-credenciais. Mantenha os segredos no backend e escolha o modelo explicitamente.
-O [guia do backend](backend/README.md) explica a configuração da OpenAI;
-o [guia IGDB](docs/igdb-catalog.md) explica o aplicativo confidencial da Twitch.
+Em `backend/.env`, defina `OPENAI_API_KEY` e `OPENAI_MODEL` para conversar com o agente.
+Para pesquisar jogos, capas e lojas, configure também `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`.
+A chave `YOUTUBE_API_KEY` é opcional. Consulte os guias de [OpenAI](backend/README.md),
+[IGDB](docs/igdb-catalog.md) e [YouTube](docs/youtube-tutorials.md).
 
-### 2. Iniciar o backend
+### Backend
 
-Em um terminal, a partir da raiz:
+Abra um terminal na raiz do projeto e inicie a API.
 
 ```bash
 cd backend
@@ -203,9 +151,9 @@ uv sync --locked
 uv run --locked uvicorn app.main:app --reload
 ```
 
-### 3. Iniciar o frontend
+### Frontend
 
-Em outro terminal, a partir da raiz:
+Em outro terminal, também na raiz, inicie a interface.
 
 ```bash
 cd frontend
@@ -213,63 +161,88 @@ npm ci --loglevel=error
 npm run dev
 ```
 
-Aguarde a instalação terminar com sucesso antes de executar `npm run dev`.
-O parâmetro `--loglevel=error` oculta os avisos conhecidos dos plugins de lint
-com ESLint 10 e mantém os erros de instalação visíveis; ele não altera a
-resolução das dependências. Para consultar os avisos, execute `npm ci` sem esse
-parâmetro. Veja os detalhes no [guia do frontend](frontend/README.md#executar-localmente).
+Abra [localhost:3000](http://localhost:3000) e experimente perguntar “Quero um jogo cooperativo para PC”.
+Mantenha os dois processos ativos durante o desenvolvimento.
 
-Mantenha os scripts de instalação habilitados: o `postinstall` adapta os plugins
-de lint à versão corrigida de `minimatch`. Consulte a
+<details>
+<summary>Como verificar a instalação e testar a conversa</summary>
+
+O parâmetro `--loglevel=error` oculta avisos conhecidos dos plugins de lint com ESLint 10.
+Para vê-los, execute `npm ci`. Mantenha os scripts de instalação habilitados para que o
+`postinstall` adapte os plugins à versão corrigida de `minimatch`. Veja a
 [auditoria de dependências](frontend/README.md#auditoria-de-dependências).
-
-Mantenha os dois processos ativos. `--reload` e `npm run dev` são recursos de
-desenvolvimento, não uma configuração de produção.
 
 | Endereço local | Finalidade |
 | --- | --- |
-| [localhost:3000](http://localhost:3000) | Interface do chatbot |
 | [localhost:8000/docs](http://localhost:8000/docs) | Documentação interativa da API |
 | [localhost:8000/api/health](http://localhost:8000/api/health) | Diagnóstico básico do backend |
-| [localhost:3000/privacidade](http://localhost:3000/privacidade) | Política apresentada pela aplicação |
-
-### 4. Conferir o funcionamento
-
-Com os dois processos ativos, confira a resposta da API:
+| [localhost:3000/privacidade](http://localhost:3000/privacidade) | Política de privacidade |
 
 ```bash
 curl -fsS http://localhost:8000/api/health
 ```
 
-O JSON deve conter `"status":"online"`. Com chave e modelo OpenAI
-configurados, teste também pela interface:
+O resultado `"status":"online"` confirma que a API responde mesmo sem credenciais.
+Para verificar o acesso ao modelo, envie uma mensagem no chat. Essa operação pode gerar cobrança.
 
-1. Abra a interface e envie um pedido, como “Quero um jogo cooperativo para PC”.
-2. Responda às perguntas de esclarecimento e confira a recomendação e suas fontes.
-3. Crie outra conversa, alterne pelo menu e atualize a aba para testar a sessão.
-4. Se configurou o YouTube, leia a autorização na interface, habilite tutoriais e
-   faça uma pergunta de instalação ou configuração.
+1. Responda às perguntas do assistente e confira a recomendação e os links de loja.
+2. Peça um jogo para jogar sozinho e observe como o assistente reavalia suas preferências.
+3. Crie outra conversa, alterne pelo menu e recarregue a aba para conferir o histórico.
+4. Se configurou o YouTube, autorize a busca de tutoriais e faça uma pergunta sobre instalação.
 
-Requisições reais ao chat podem gerar cobrança OpenAI. O health check apenas
-confirma que o backend responde: não testa credenciais, saldo ou todas as integrações.
+</details>
+
+## Testes e qualidade
+
+Execute a suíte do backend a partir de `backend/`.
+
+```bash
+uv sync --locked
+uv run --locked pytest -q -W error
+```
+
+Em `frontend/`, verifique o código, os tipos, os testes e o build.
+
+```bash
+npm ci --loglevel=error
+npm run lint
+npm test
+npx tsc --noEmit
+npm run build
+```
+
+Os testes do [backend](backend/tests/) e do [frontend](frontend/tests/) simulam as integrações externas.
+As duas suítes usam [casos comuns](shared/trusted-store-cases.json) para validar links de lojas.
 
 ## Deploy na AWS
 
-O piloto usa [AWS Lambda em São Paulo](docs/aws-lambda.md) com uma URL HTTPS.
-O mesmo domínio serve o frontend estático e a API. O navegador mostra um
-formulário de acesso e recebe um cookie de sessão de até oito horas.
-O endpoint `GET /api/health` responde sem autenticação. O chat e o catálogo
-exigem a senha do piloto. Uma resposta positiva do health check confirma
-que a aplicação iniciou. Teste também uma mensagem para validar a OpenAI.
+O piloto roda no **AWS Lambda em São Paulo** (`sa-east-1`). O Lambda Web Adapter inicia o Uvicorn
+e o FastAPI serve a interface estática do Next.js e a API pela mesma URL HTTPS. O pacote do piloto
+mantém a busca documental desativada.
 
-Para um serviço de contêineres com um nó, veja a
-[alternativa no Lightsail](docs/aws-deploy.md). Para executar o frontend
-e a API separadamente, consulte o [guia de host controlado](docs/deploy.md).
+O acesso ao chat e ao catálogo exige a senha do piloto. A sessão dura até oito horas.
+O diagnóstico público em `/api/health` permite conferir se a aplicação iniciou.
 
-## Configuração
+- [Publicar e atualizar o piloto no Lambda](docs/aws-lambda.md)
+- [Executar em um contêiner no Lightsail](docs/aws-deploy.md)
+- [Hospedar a interface e a API separadamente](docs/deploy.md)
+
+## Limites e privacidade
+
+- O histórico fica na aba atual. Fechá-la normalmente encerra a sessão. O projeto ainda não sincroniza conversas entre dispositivos.
+- A OpenAI recebe a pergunta e o histórico da conversa ativa. Chamadas ao modelo e à infraestrutura podem gerar custos.
+- O agente pode cometer erros. Confira os requisitos e a compatibilidade na loja antes de comprar.
+- O ChatQuest não faz buscas gerais na web, não realiza compras nem acompanha preços e estoque em tempo real.
+
+## Referência técnica
+
+### Configuração
+
+<details>
+<summary>Variáveis de ambiente, valores padrão e limites de uso</summary>
 
 Use os arquivos de exemplo como referência completa. Reinicie o backend após
-alterar seu `.env`; variáveis já exportadas no terminal têm precedência.
+alterar seu `.env`. As variáveis já exportadas no terminal têm precedência.
 
 | Variável | Local | Uso / padrão |
 | --- | --- | --- |
@@ -287,15 +260,15 @@ alterar seu `.env`; variáveis já exportadas no terminal têm precedência.
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Backend | Credenciais do aplicativo confidencial Twitch |
 | `IGDB_TIMEOUT_SECONDS` | Backend | Prazo da pesquisa. Padrão `5`, faixa de 1 a 15 segundos |
 | `CORS_ORIGINS` | Backend | Origens autorizadas, separadas por vírgulas e sem barra final. Em produção, a lista começa vazia. Padrão local `http://localhost:3000,http://127.0.0.1:3000` |
-| `RAG_ENABLED` | Backend | Habilita recuperação documental; padrão `false` |
+| `RAG_ENABLED` | Backend | Habilita recuperação documental. Padrão `false` |
 | `RAG_INDEX_PATH` | Backend | Caminho absoluto ou relativo a `backend/`. Padrão `.data/rag-index.json` |
-| `RAG_ALLOW_SYNTHETIC` | Backend | Permite documentos fictícios; padrão `false` |
+| `RAG_ALLOW_SYNTHETIC` | Backend | Permite documentos fictícios. Padrão `false` |
 | `RAG_MIN_SCORE` | Backend | Corte do ranking. Padrão `0.35`, faixa de 0 a 1 |
 | `YOUTUBE_API_KEY` | Backend | Chave opcional para tutoriais |
 | `YOUTUBE_TIMEOUT_SECONDS` | Backend | Prazo da busca. Padrão `5`, faixa de 1 a 5 segundos |
 | `YOUTUBE_MAX_SEARCHES_PER_DAY` | Backend | Teto por processo e dia UTC. Padrão `30`, faixa inteira de 1 a 1000 |
 | `YOUTUBE_PREFERRED_CHANNEL_IDS` | Backend | IDs de canais revisados, separados por vírgulas. Vazio por padrão |
-| `NEXT_PUBLIC_API_URL` | Frontend | Endereço público da API; padrão `http://localhost:8000` |
+| `NEXT_PUBLIC_API_URL` | Frontend | Endereço público da API. Padrão `http://localhost:8000` |
 
 Variáveis `NEXT_PUBLIC_*` são públicas e incorporadas ao frontend durante o build.
 Nunca coloque chaves nelas. Para outro ambiente, ajuste a URL da API antes de
@@ -311,18 +284,22 @@ Os leitores e validadores ficam nos módulos de
 [YouTube](backend/app/videos/youtube.py), [CORS](backend/app/application.py) e
 [cliente HTTP](frontend/src/lib/api.ts).
 
-## Base documental e RAG
+</details>
 
-RAG complementa o conhecimento do modelo com trechos recuperados dos documentos;
-não treina o modelo nem cria uma base universal sobre todos os jogos.
-O lote inicial cobre serviços e plataformas, como Steam Cloud, Steam Remote Play,
-Steam Deck, Xbox Play Anywhere, DualSense e compatibilidade PlayStation.
+### Base documental e RAG
+
+<details>
+<summary>Construir, consultar e habilitar o índice local</summary>
+
+A busca documental (RAG) permite que o agente consulte trechos de guias locais.
+A coleção inicial cobre Steam Cloud, Steam Remote Play, Steam Deck, Xbox Play Anywhere,
+DualSense e compatibilidade com PlayStation.
 
 Cada documento possui um Markdown e metadados JSON com fonte, escopo e revisão.
 A construção do índice é explícita e fica fora do processamento das mensagens.
 
 Para construir e consultar o índice **lexical**, sem chamadas de embeddings,
-execute na pasta `backend/`:
+execute os comandos na pasta `backend/`.
 
 ```bash
 uv run --locked python -m app.rag.cli build --input ../knowledge --output .data/rag-index.json
@@ -331,7 +308,7 @@ uv run --locked python -m app.rag.cli search --index .data/rag-index.json --quer
 
 O comando recusa sobrescrever um índice existente. Use `--force` somente quando
 quiser substituí-lo. Para habilitar no chat, edite as variáveis correspondentes
-no `.env` existente e reinicie o backend:
+no `.env` existente e reinicie o backend.
 
 ```dotenv
 RAG_ENABLED=true
@@ -339,13 +316,18 @@ RAG_INDEX_PATH=.data/rag-index.json
 RAG_ALLOW_SYNTHETIC=false
 ```
 
-Editar documentos não atualiza o índice automaticamente: reconstrua-o e reinicie.
-A busca lexical depende de coincidência de termos; embeddings são uma alternativa
+Editar documentos não atualiza o índice automaticamente. Reconstrua o índice e reinicie o backend.
+A busca lexical depende de coincidência de termos. Embeddings são uma alternativa
 opcional com envio de textos à OpenAI e possível cobrança. O chat continua usando
 geração paga mesmo quando a recuperação é local. Consulte o
 [guia RAG](docs/rag-usage.md) e o [formato dos documentos](knowledge/README.md).
 
-## API
+</details>
+
+### API
+
+<details>
+<summary>Rotas, exemplo de requisição e códigos de erro</summary>
 
 | Método | Rota | Responsabilidade |
 | --- | --- | --- |
@@ -353,7 +335,7 @@ geração paga mesmo quando a recuperação é local. Consulte o
 | `POST` | `/api/chat` | Mensagem e histórico → resposta do agente |
 | `GET` | `/api/games?query=Portal&limit=5` | Consulta direta à IGDB, sem geração OpenAI |
 
-Exemplo de requisição do chat:
+Para testar o chat, envie este JSON para `POST /api/chat`.
 
 ```json
 {
@@ -364,72 +346,43 @@ Exemplo de requisição do chat:
 }
 ```
 
-O retorno contém `conversation_id` e `message`, com `role`, `content`, `videos` e
-`store_links`. As listas de anexos podem estar vazias; o texto depende do modelo.
+O retorno contém `conversation_id` e `message`, com `role`, `content`, `videos`, `covers` e
+`store_links`. As listas de anexos podem estar vazias. O texto depende do modelo.
+O UUID identifica a conversa e não serve como autenticação.
 O histórico enviado contém somente papel e texto, sem reenviar anexos.
 Antes de executar o agente, a API classifica a mensagem atual com o contexto
 recente. Pedidos fora de jogos recebem uma resposta fixa e não acionam as
 ferramentas. A classificação usa uma chamada adicional à OpenAI.
 
-Limites principais: mensagem de até 4.000 caracteres, histórico de até 50 mensagens,
-pergunta + histórico de até 24.000 caracteres por padrão e saída de até 4.000
-caracteres. Nenhum contexto é cortado silenciosamente. Campos desconhecidos são
+A API aceita mensagens e respostas de até 4.000 caracteres e um histórico de até 50 mensagens.
+Por padrão, a pergunta e o histórico juntos podem ter até 24.000 caracteres.
+Nenhum contexto é cortado silenciosamente. Campos desconhecidos são
 rejeitados. Erros incluem `413` (contexto agregado), `422` (entrada inválida), `429`
 (taxa/cota), `502` (provedor/saída inválida), `503` (ocupado ou indisponível) e `504`
 (timeout). Cabeçalhos `X-Chat-Error` e `Retry-After` permitem distinguir recusas.
 O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
 
-## Testes e qualidade
+</details>
 
-Na pasta `backend/`:
+### Segurança, privacidade e custos
 
-```bash
-uv sync --locked
-uv run --locked pytest -q -W error
-```
+<details>
+<summary>Credenciais, dados compartilhados, política de lojas e cotas</summary>
 
-Na pasta `frontend/`:
-
-```bash
-npm ci --loglevel=error
-npm run lint
-npm test
-npx tsc --noEmit
-npm run build
-```
-
-Os testes automatizados utilizam respostas e transportes simulados, sem consumir
-créditos OpenAI ou cotas reais das integrações. Instalar dependências pode exigir
-rede. Avaliar respostas reais pela interface é um procedimento separado e pode cobrar.
-Não há garantia de qualidade factual apenas porque os testes passaram.
-
-Pontos para adaptar e ampliar os testes:
-
-- `backend/tests/`: contrato HTTP, agente, ferramentas, falhas, RAG e integrações.
-- `backend/tests/evaluation/knowledge-cases.json`: perguntas e evidências esperadas do corpus.
-- `backend/tests/fixtures/rag/`: documentos fictícios para testar ingestão e recuperação.
-- `frontend/tests/`: envio, estado, isolamento, sessão, vídeos e links.
-- `shared/trusted-store-cases.json`: casos comuns de aceitação/rejeição de URLs.
-
-Não apresentamos contagem fixa ou selo de cobertura no README: resultados devem
-ser registrados para a revisão e o ambiente efetivamente testados.
-
-## Segurança, privacidade e custos
-
-- Credenciais ficam no backend; arquivos `.env` são locais e ignorados pelo Git.
+- Credenciais ficam no backend. Os arquivos `.env` são locais e ignorados pelo Git.
   Os exemplos versionados não devem conter valores reais.
 - O histórico da conversa selecionada é enviado à OpenAI a cada turno. Tracing do
   SDK está desativado e a geração usa `store=False`, sem promessa de retenção zero.
 - Consultas de catálogo enviam nome/filtros à IGDB. Busca YouTube exige autorização
-  na interface; a ferramenta recebe termos relevantes, não o histórico inteiro.
+  na interface. A ferramenta recebe apenas os termos relevantes.
 - O player é inserido por clique e usa `youtube-nocookie.com`, sem garantia de
   ausência de coleta por terceiros. A autorização de busca reinicia desligada.
-- O histórico fica no `sessionStorage` da aba: sobrevive ao recarregamento, mas
+- O histórico fica no `sessionStorage` da aba. Ele sobrevive ao recarregamento, mas
   não oferece backup ou sincronização. Fechar a aba normalmente encerra a sessão,
   sujeito aos mecanismos de restauração do navegador.
 - Links de compra clicáveis exigem resultado do catálogo na requisição atual e
   correspondência à política em `shared/trusted-stores.json`, validada no backend
-  e no frontend: Steam, GOG, Epic Games Store, PlayStation Store, Xbox e Nintendo.
+  e no frontend. A lista inclui Steam, GOG, Epic Games Store, PlayStation Store, Xbox e Nintendo.
   Outros endereços não se tornam links de compra autorizados. A política pode
   rejeitar URLs legítimas fora dos padrões aceitos e não garante ausência de riscos
   ou de redirecionamentos futuros nas lojas.
@@ -440,22 +393,29 @@ ser registrados para a revisão e o ambiente efetivamente testados.
   requisições ao chat e ao catálogo. A configuração de HTTPS, acesso de usuários
   e cotas entre instâncias está no [guia de publicação](backend/README.md#publicação-atrás-de-um-gateway-https).
 - Histórico, ferramentas e geração influenciam o custo. Timeouts e limites de
-  tokens não equivalem a teto financeiro; chamadas interrompidas podem cobrar.
+  tokens não equivalem a teto financeiro. Chamadas interrompidas podem cobrar.
 
-## Solução de problemas
+</details>
+
+### Solução de problemas
+
+<details>
+<summary>Diagnosticar falhas na interface, no chat e nas integrações</summary>
 
 | Sintoma | O que verificar |
 | --- | --- |
-| A interface não abre | Execute também `npm run dev` em `frontend/`; Uvicorn não serve a interface |
+| A interface não abre | Execute também `npm run dev` em `frontend/`. Uvicorn não serve a interface |
 | “Não foi possível conectar ao servidor” | Backend ativo em `8000`, `NEXT_PUBLIC_API_URL` e origem em `CORS_ORIGINS` |
-| Porta ocupada | Confira se já existe um servidor; evite iniciar processos duplicados |
-| HTTP `503` no chat | Chave/modelo e configuração; confira também se `game_agent.md` está presente e legível |
-| HTTP `502` no chat | Acesso ao modelo, saldo/limites e validade da saída; examine logs locais sem expor segredos |
-| HTTP `504` | Prazo total excedido; tente novamente manualmente, sem loops de reenvio |
-| Sem resultados IGDB | Credenciais Twitch, filtros e disponibilidade do catálogo; ausência não prova inexistência do jogo |
-| RAG indisponível | Habilitação, caminho, construção e validade do índice; reinicie após ajustar |
-| Sem vídeo ou reprodução bloqueada | Chave, autorização, cota, relevância e permissão de incorporação; nem toda resposta exige vídeo |
-| Conversas não restauradas | Mesma aba/origem e disponibilidade do armazenamento; a interface informa falhas locais |
+| Porta ocupada | Confira se já existe um servidor. Evite iniciar processos duplicados |
+| HTTP `503` no chat | Chave/modelo e configuração. Confira também se `game_agent.md` está presente e legível |
+| HTTP `502` no chat | Acesso ao modelo, saldo/limites e validade da saída. Examine logs locais sem expor segredos |
+| HTTP `504` | Prazo total excedido. Tente novamente manualmente, sem loops de reenvio |
+| Sem resultados IGDB | Credenciais Twitch, filtros e disponibilidade do catálogo. Ausência não prova inexistência do jogo |
+| RAG indisponível | Habilitação, caminho, construção e validade do índice. Reinicie após ajustar |
+| Sem vídeo ou reprodução bloqueada | Chave, autorização, cota, relevância e permissão de incorporação. Nem toda resposta exige vídeo |
+| Conversas não restauradas | Mesma aba/origem e disponibilidade do armazenamento. A interface informa falhas locais |
+
+</details>
 
 ## Documentação complementar
 
@@ -471,11 +431,9 @@ ser registrados para a revisão e o ambiente efetivamente testados.
 | [Lightsail](docs/aws-deploy.md) | Alternativa com Docker e CloudFormation |
 | [Host controlado](docs/deploy.md) | Build, execução dos serviços, validação e rollback em host controlado |
 
-Os guias técnicos detalham a configuração e os limites das integrações.
-
 ## Autoria e licença
 
-Projeto de Marcos Santos Peres, desenvolvido como prática de Engenharia de Computação.
-Não há licença de distribuição definida neste repositório até o momento; não se
-presume autorização irrestrita de uso ou redistribuição. Marcas, APIs, vídeos e
-documentação de terceiros permanecem sujeitos aos termos de seus titulares.
+Projeto de **Marcos Santos Peres**, desenvolvido como prática de Engenharia de Computação.
+
+O repositório ainda não possui licença de distribuição. Marcas, APIs, vídeos e documentação
+de terceiros permanecem sujeitos aos termos de seus titulares.
