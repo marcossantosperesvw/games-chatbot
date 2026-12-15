@@ -9,6 +9,13 @@ export interface ChatMessage extends HistoryMessage {
   id: string;
   videos?: TutorialVideo[];
   store_links?: StoreLink[];
+  covers?: GameCover[];
+}
+
+export interface GameCover {
+  title: string;
+  image_id: string;
+  store_urls: string[];
 }
 
 export interface StoreLink {
@@ -52,5 +59,6 @@ export interface ChatResponse {
     content: string;
     videos?: TutorialVideo[];
     store_links?: StoreLink[];
+    covers?: GameCover[];
   };
 }

@@ -20,7 +20,7 @@ from app.catalog.errors import (
 from app.catalog.schemas import CatalogGame, CatalogSearchResult, StoreLink
 from app.core.errors import AIProviderError
 from app.services import chat_service
-from app.tools.catalog import CatalogContext, search_games, validate_reply_urls
+from app.tools.catalog import CatalogContext, extract_covers, search_games, validate_reply_urls
 
 
 @pytest.fixture(autouse=True)
@@ -222,3 +222,21 @@ def test_recommendation_keeps_pc_options_after_console_links():
     assert [link["url"] for link in body["games"][0]["store_links"]] == urls[:4]
     assert URL in state.store_candidates
     validate_reply_urls(f"Steam: {URL}", state)
+
+
+def test_cover_requires_current_recommendation_and_keeps_only_selected_links():
+    data = result()
+    data.games[0].cover_id = "co1234"
+    state = CatalogContext(SimpleNamespace(search=AsyncMock(return_value=data)))
+    game = asyncio.run(invoke(state, query="Teste"))["games"][0]
+    assert game["cover_marker"] == "[CAPA:42]"
+    assert "cover_id" not in game
+    for text in ("Você prefere Teste?", f"Teste: {URL}", "Teste [CAPA:99]", "Outro [CAPA:42]"):
+        clean, covers = extract_covers(text, state)
+        assert "[CAPA:" not in clean and not covers
+    clean, covers = extract_covers(f"Teste\nSteam: {URL}\n[CAPA:42]\n[CAPA:42]", state)
+    assert clean == f"Teste\nSteam: {URL}"
+    assert [cover.model_dump() for cover in covers] == [
+        {"image_id": "co1234", "title": "Teste", "store_urls": [URL]}
+    ]
+    assert extract_covers("Teste [CAPA:42]", state)[1][0].store_urls == []

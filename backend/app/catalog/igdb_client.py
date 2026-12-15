@@ -3,6 +3,7 @@
 import asyncio
 import json
 import math
+import re
 import time
 from collections import OrderedDict
 from datetime import UTC, datetime
@@ -25,7 +26,7 @@ VALIDATE_URL = "https://id.twitch.tv/oauth2/validate"
 GAMES_URL = "https://api.igdb.com/v4/games"
 FIELDS = (
     "id,name,summary,platforms.name,genres.name,game_modes.name,"
-    "first_release_date,url,websites.url"
+    "first_release_date,url,websites.url,cover.image_id"
 )
 CACHE_TTL_SECONDS = 300
 CACHE_MAX_ENTRIES = 128
@@ -83,7 +84,12 @@ def normalize_game(item: dict) -> CatalogGame:
     source_url = safe_url(item.get("url"))
     if source_url and urlsplit(source_url).hostname not in ("igdb.com", "www.igdb.com"):
         source_url = None
+    cover = item.get("cover")
+    image_id = cover.get("image_id") if isinstance(cover, dict) else None
+    if not isinstance(image_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", image_id):
+        image_id = None
     return CatalogGame(
+        cover_id=image_id,
         id=item["id"], name=item["name"], summary=item.get("summary"),
         platforms=names(item.get("platforms")), genres=names(item.get("genres")),
         game_modes=names(item.get("game_modes")), release_date=release_date,
