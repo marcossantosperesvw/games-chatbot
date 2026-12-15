@@ -22,7 +22,7 @@ def pilot(monkeypatch, tmp_path):
     (tmp_path / "index.html").write_text("ChatQuest")
     (tmp_path / "privacidade").mkdir()
     (tmp_path / "privacidade.html").write_text("Privacidade")
-    with TestClient(create_pilot_app(tmp_path)) as client:
+    with TestClient(create_pilot_app(tmp_path), base_url="https://testserver") as client:
         yield client, ("piloto", password)
 
 
@@ -71,3 +71,21 @@ def test_pilot_requires_password_and_export(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_MODEL", "modelo-teste")
     with pytest.raises(RuntimeError, match="STATIC_EXPORT"):
         create_pilot_app(tmp_path)
+
+
+def test_browser_session_requires_password_and_rejects_tampering(pilot):
+    client, auth = pilot
+    page = client.get("/", headers={"Accept": "text/html"})
+    assert page.status_code == 401
+    assert 'action="/login"' in page.text
+    assert client.post("/login", data={"password": "incorreta"}).status_code == 401
+    assert client.post("/login", data={"password": "a" * 1024}).status_code == 413
+    assert client.post("/login", json={}).status_code == 415
+    login = client.post("/login", data={"password": auth[1]}, follow_redirects=False)
+    assert login.status_code == 303
+    cookie = login.headers["set-cookie"]
+    assert all(item in cookie for item in ("Secure", "HttpOnly", "SameSite=strict", "Path=/"))
+    assert auth[1] not in cookie
+    assert client.get("/").text == "ChatQuest"
+    assert client.post("/api/chat", json={}).status_code == 422
+    assert client.get("/", headers={"Cookie": "__Host-chatquest=9999999999.invalid"}).status_code == 401

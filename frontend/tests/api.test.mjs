@@ -176,3 +176,9 @@ test("cancelamento durante leitura do JSON é preservado", async () => {
   }));
   await assert.rejects(sendChatMessage(request, controller.signal), (error) => error === cancellation);
 });
+
+test("uma sessão expirada orienta novo login sem repetir a mensagem", async () => {
+  const fetchMock = mock.method(globalThis, "fetch", async () => new Response(null, { status: 401 }));
+  await assert.rejects(sendChatMessage(request), /sessão expirou/);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});

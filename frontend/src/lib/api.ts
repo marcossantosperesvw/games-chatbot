@@ -58,6 +58,9 @@ export async function sendChatMessage(
     const wait = retrySeconds !== null && retrySeconds > 0 && retrySeconds <= 86_400
       ? ` Aguarde ${retrySeconds} segundos antes de tentar novamente.`
       : " Aguarde um pouco antes de tentar novamente.";
+    if (response.status === 401) {
+      throw new Error("A sessão expirou. Recarregue a página e entre novamente.");
+    }
     if (response.status === 413) {
       throw new Error(
         "A mensagem e o histórico juntos ultrapassam o limite de contexto do chat. Reduza sua mensagem ou inicie uma nova conversa; o histórico não foi alterado.",
