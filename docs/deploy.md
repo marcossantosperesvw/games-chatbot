@@ -2,9 +2,8 @@
 
 O frontend Next.js e a API FastAPI executam como dois serviços no mesmo host.
 Este procedimento usa um proxy reverso HTTPS e um supervisor de processos
-configurados no host. O [template AWS SAM](../template.yaml) contém apenas o
-cabeçalho e a descrição. O repositório ainda precisa de recursos de
-infraestrutura e empacotamento para um deploy com `sam build` e `sam deploy`.
+configurados no host. Para publicar no Lightsail com o
+[template CloudFormation](../template.yaml), siga o [guia da AWS](aws-deploy.md).
 
 ## 1. Preparar a revisão
 
@@ -15,13 +14,12 @@ diretórios. O frontend importa `shared/trusted-stores.json` no build e o
 backend lê o mesmo arquivo ao importar a aplicação. Mantenha também
 `backend/app/agents/game_agent.md` legível pelo processo da API.
 
-As URLs abaixo são exemplos. Substitua-as pelos endereços HTTPS acessíveis ao
-navegador no seu ambiente.
+O exemplo usa um domínio HTTPS e dois destinos privados.
 
-| Endereço externo | Destino no host |
+| Caminho externo | Destino no host |
 | --- | --- |
-| `https://chat.exemplo.com` | `http://127.0.0.1:3000` |
-| `https://api.exemplo.com` | `http://127.0.0.1:8000` |
+| `https://chat.exemplo.com/api/*` | `http://127.0.0.1:8000/api/*` |
+| Demais caminhos de `https://chat.exemplo.com` | `http://127.0.0.1:3000` |
 
 ## 2. Configurar e preparar o backend
 
@@ -32,11 +30,10 @@ uv sync --locked --no-dev
 ```
 
 Forneça `OPENAI_API_KEY` e `OPENAI_MODEL` ao processo da API. Defina
-`CORS_ORIGINS=https://chat.exemplo.com` com a origem exata do frontend. Inclua
-esquema e porta, se houver, e omita caminhos e barra final. Para múltiplas
-origens, separe-as por vírgulas. Você pode configurar as variáveis no supervisor
-ou usar um `backend/.env` com permissões restritas. O ambiente do processo tem
-precedência sobre o arquivo. Consulte a
+`APP_ENV=production`, `CORS_ORIGINS=""` e configure uma chave aleatória
+`API_GATEWAY_KEY` no backend e no gateway conforme o
+[guia de segurança](../backend/README.md#publicação-atrás-de-um-gateway-https).
+Mantenha a chave fora do frontend. Consulte a
 [tabela de configuração](../README.md#configuração) para habilitar IGDB e YouTube.
 
 Se usar RAG, disponibilize um índice compatível com a revisão no caminho
@@ -58,10 +55,10 @@ habilitados e execute o build:
 
 ```bash
 npm ci
-NEXT_PUBLIC_API_URL=https://api.exemplo.com npm run build
+NEXT_PUBLIC_API_URL="" npm run build
 ```
 
-A URL é a base da API. O cliente acrescenta `/api/chat`. O Next.js incorpora
+A URL vazia usa a origem da interface. O cliente acrescenta `/api/chat`. O Next.js incorpora
 essa variável pública no build, então uma mudança de endereço exige novo
 build. Mantenha o diretório `.next/` e as dependências do frontend para
 executar o artefato produzido.
@@ -75,38 +72,29 @@ de uso e caches por processo tenham o comportamento descrito no
 
 | Diretório de trabalho | Comando |
 | --- | --- |
-| `backend/` | `uv run --locked --no-dev --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1` |
+| `backend/` | `uv run --locked --no-dev --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log` |
 | `frontend/` | `npm run start -- --hostname 127.0.0.1 --port 3000` |
 
-Configure o proxy para encaminhar os dois endereços HTTPS aos destinos locais
-da tabela, preservando os caminhos e as requisições `OPTIONS` da API.
-Restrinja o acesso à interface e à API na infraestrutura do ambiente
-controlado. A aplicação aceita requisições sem autenticação e aplica CORS
-às chamadas feitas pelo navegador. Se o controle por IP depender do proxy, configure o
-Uvicorn para confiar somente nos proxies efetivamente usados e verifique o IP
-que chega à rota do chat.
+Autentique os usuários no proxy antes de encaminhar as requisições, exceto
+`GET /api/health`. Descarte qualquer `X-Internal-API-Key` enviado pelo cliente e
+injete a chave interna apenas nas chamadas à API. Configure o proxy para
+substituir os cabeçalhos de encaminhamento com o IP validado do cliente.
 
 ## 5. Validar a implantação
 
-Execute as verificações em um cliente com acesso aos endereços do ambiente:
+Verifique a saúde do serviço e confirme que o proxy recusa o acesso anônimo
+às páginas e ao chat com HTTP 401 ou 403.
 
 ```bash
-curl -fsS https://api.exemplo.com/api/health
-curl -fsS -o /dev/null https://chat.exemplo.com/
-curl -fsS -o /dev/null https://chat.exemplo.com/privacidade
-curl -fsS -i -X OPTIONS https://api.exemplo.com/api/chat \
-  -H 'Origin: https://chat.exemplo.com' \
-  -H 'Access-Control-Request-Method: POST' \
-  -H 'Access-Control-Request-Headers: content-type'
+curl -fsS https://chat.exemplo.com/api/health
+curl -sS -o /dev/null -w '%{http_code}\n' https://chat.exemplo.com/
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://chat.exemplo.com/api/chat
 ```
 
-- O health retorna HTTP 200 e `"status":"online"`. Ele confirma a
-  disponibilidade da API, enquanto o teste pela interface verifica a OpenAI.
-- As páginas da interface e de privacidade retornam HTTP 200. A resposta
-  `OPTIONS` retorna HTTP 200 e deve incluir
-  `Access-Control-Allow-Origin: https://chat.exemplo.com`.
+- O health retorna HTTP 200 e `"status":"online"`.
+- Após autenticar, abra `/` e `/privacidade` e confira o carregamento das páginas.
 - Abra a interface e envie uma pergunta de jogos. Confira se a requisição
-  `POST /api/chat` usa o domínio da API e se a resposta aparece na conversa.
+  `POST /api/chat` usa o domínio da interface e se a resposta aparece na conversa.
   Esse teste usa a configuração real da OpenAI e pode gerar cobrança.
 - Se habilitou IGDB, consulte `GET /api/games?query=Portal&limit=5` no domínio
   da API. Para RAG ou YouTube, valide respectivamente uma pergunta coberta

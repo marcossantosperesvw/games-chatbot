@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Servico Lightsail para o piloto do Chat Jogos
+Description: Servico Lightsail para o piloto do ChatQuest
 
 Parameters:
   ServiceName:

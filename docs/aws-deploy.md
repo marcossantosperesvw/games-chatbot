@@ -1,6 +1,8 @@
-# Publicar o Chat Jogos pelo Console da AWS
+# Publicar o ChatQuest pelo Console da AWS
 
 O piloto usa um único serviço de contêineres do Amazon Lightsail em São Paulo (`sa-east-1`). O FastAPI serve a API e as páginas estáticas exportadas pelo Next.js. O navegador envia mensagens para `/api/chat` no mesmo domínio HTTPS. O Lightsail fornece o endereço e o certificado. [Endpoint público do Lightsail](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-container-services.html).
+
+O gateway do piloto gera uma chave interna aleatória por processo. Ele autentica o navegador antes de injetar a chave na requisição e ativa as proteções de produção do FastAPI. Mantenha `API_GATEWAY_KEY` fora da configuração deste piloto. O build estático usa `STATIC_EXPORT=1` e `NEXT_PUBLIC_API_URL=""`.
 
 ## Quanto custa
 
@@ -55,6 +57,23 @@ mkdir -p "$HOME/bin"
 curl -fsSL https://s3.us-west-2.amazonaws.com/lightsailctl/latest/linux-amd64/lightsailctl -o "$HOME/bin/lightsailctl"
 chmod 700 "$HOME/bin/lightsailctl"
 export PATH="$HOME/bin:$PATH"
+```
+
+Para automatizar as etapas restantes, execute **apenas uma** das opções na raiz do pacote.
+
+| Comando | Resultado |
+| --- | --- |
+| `bash deploy/pilot.sh --check` | Compila a imagem, testa a saúde e a autenticação no Docker local e encerra o contêiner. |
+| `bash deploy/pilot.sh --create` | Faz os testes, pede as variáveis da etapa 5 e cria o serviço pago. Envia a imagem e valida a nova versão em HTTPS. |
+| `bash deploy/pilot.sh --update` | Publica no serviço existente e substitui as variáveis com os valores informados. Campos opcionais vazios desativam a integração correspondente. |
+
+O script usa Bash, Docker, OpenSSL, curl e jq. A publicação também usa AWS CLI e lightsailctl. Confira a conta antes de executar. A cobrança do nó continua mesmo se a publicação falhar após criar a stack. Veja a etapa 6 para encerrar o serviço.
+
+### Alternativa manual
+
+Para fazer a operação pelo Console, siga as etapas abaixo em vez de executar o script de publicação.
+
+```bash
 docker build --platform linux/amd64 -t games-chatbot:pilot .
 ```
 
@@ -120,7 +139,7 @@ Na raiz do repositório, após versionar as mudanças, execute os comandos abaix
 ```bash
 mkdir -p dist
 git archive --format=tar.gz -o dist/games-chatbot-pilot.tar.gz HEAD \
-  Dockerfile .dockerignore template.yaml deploy/lightsail-deployment.example.json \
+  Dockerfile .dockerignore template.yaml deploy/pilot.sh deploy/lightsail-deployment.example.json \
   backend/.python-version backend/pyproject.toml backend/uv.lock backend/app \
   shared/trusted-stores.json frontend/package.json frontend/package-lock.json \
   frontend/next.config.ts frontend/tsconfig.json frontend/scripts frontend/src \

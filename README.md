@@ -12,7 +12,8 @@ locais (RAG) e tutoriais do YouTube exibidos na própria conversa.
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Execução local](#execução-local)
 - [Configuração](#configuração)
-- [Deploy](docs/deploy.md)
+- [Deploy na AWS](docs/aws-deploy.md)
+- [Deploy em host controlado](docs/deploy.md)
 - [Base documental e RAG](#base-documental-e-rag)
 - [API](#api)
 - [Testes e qualidade](#testes-e-qualidade)
@@ -83,7 +84,7 @@ Navegador: mensagem, links aprovados e eventual vídeo
 1. O usuário envia uma mensagem na conversa selecionada.
 2. O frontend envia identificador, mensagem atual, histórico anterior e autorização
    opcional para vídeos, sem repetir a mensagem atual no histórico.
-3. O [FastAPI](backend/app/main.py) valida o esquema e a
+3. O [FastAPI](backend/app/application.py) valida o esquema e a
    [rota do chat](backend/app/api/chat.py) aplica os limites de contexto, taxa,
    concorrência e cota diária antes de admitir a requisição.
 4. O [serviço do chat](backend/app/services/chat_service.py) carrega as instruções
@@ -111,7 +112,9 @@ agente e funciona independentemente da OpenAI.
 chatbot/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py          # FastAPI, CORS e ciclo de vida
+│   │   ├── main.py          # Entrada da API independente
+│   │   ├── application.py   # FastAPI, CORS e ciclo de vida
+│   │   ├── deployment.py    # Gateway do piloto e frontend estático
 │   │   ├── api/             # Rotas HTTP e contratos de entrada/saída
 │   │   ├── services/        # Coordenação da execução do chat
 │   │   ├── agents/          # Configuração e instruções Markdown do agente
@@ -139,6 +142,8 @@ chatbot/
 ├── knowledge/               # Documentos Markdown e metadados JSON do RAG
 ├── shared/                  # Política de lojas e casos de validação comuns
 ├── docs/                    # Guias técnicos e decisões de arquitetura
+├── deploy/                  # Publicação e configuração do Lightsail
+├── Dockerfile               # Build do frontend e da API
 └── template.yaml            # Infraestrutura do piloto no AWS Lightsail
 ```
 
@@ -237,6 +242,10 @@ confirma que o backend responde: não testa credenciais, saldo ou todas as integ
 ## Deploy na AWS
 
 O [guia de deploy](docs/aws-deploy.md) descreve a validação local, os custos e a publicação do piloto no Lightsail.
+A imagem serve o frontend estático e a API no mesmo domínio. O usuário `piloto` usa
+a senha de `PILOT_PASSWORD`. Apenas `GET /api/health` é público. O gateway integrado
+gera a chave interna na inicialização. Para manter dois processos com um gateway
+externo, consulte o [guia para host controlado](docs/deploy.md).
 
 ## Configuração
 
@@ -280,7 +289,7 @@ RAG ficam disponíveis conforme as respectivas credenciais e configurações.
 Os leitores e validadores ficam nos módulos de
 [IA](backend/app/core/config.py), [admissão](backend/app/core/usage_limits.py),
 [IGDB](backend/app/catalog/config.py), [RAG](backend/app/rag/config.py),
-[YouTube](backend/app/videos/youtube.py), [CORS](backend/app/main.py) e
+[YouTube](backend/app/videos/youtube.py), [CORS](backend/app/application.py) e
 [cliente HTTP](frontend/src/lib/api.ts).
 
 ## Base documental e RAG

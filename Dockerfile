@@ -25,7 +25,7 @@ COPY --from=backend-build /app/backend/.venv ./.venv
 COPY backend/app ./app
 COPY shared/trusted-stores.json /app/shared/
 COPY --from=frontend-build /workspace/frontend/out /app/frontend/out
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 CORS_ORIGINS=""
+ENV APP_ENV=production PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 CORS_ORIGINS=""
 USER 10001:10001
 EXPOSE 8080
-CMD [".venv/bin/python", "-m", "uvicorn", "app.deployment:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-proxy-headers", "--no-access-log"]
+CMD [".venv/bin/python", "-m", "uvicorn", "app.deployment:create_pilot_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-proxy-headers", "--no-access-log"]

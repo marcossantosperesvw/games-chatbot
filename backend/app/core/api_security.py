@@ -3,6 +3,7 @@
 import asyncio
 import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from secrets import compare_digest
 from urllib.parse import urlsplit
@@ -20,17 +21,17 @@ class APISecuritySettings:
     gateway_key: bytes = field(repr=False)
 
 
-def get_api_security_settings() -> APISecuritySettings:
-    environment = os.getenv("APP_ENV", "development")
+def get_api_security_settings(env: Mapping[str, str] = os.environ) -> APISecuritySettings:
+    environment = env.get("APP_ENV", "development")
     if environment not in {"development", "production"}:
         raise RuntimeError("APP_ENV deve ser development ou production.")
     production = environment == "production"
-    gateway_key = os.getenv("API_GATEWAY_KEY", "")
+    gateway_key = env.get("API_GATEWAY_KEY", "")
     if (production or gateway_key) and not re.fullmatch(r"[A-Za-z0-9_-]{43,128}", gateway_key):
         raise RuntimeError("Configure API_GATEWAY_KEY com uma chave aleatória de pelo menos 32 bytes.")
 
     default_origins = "" if production else "http://localhost:3000,http://127.0.0.1:3000"
-    origins = tuple(value.strip() for value in os.getenv("CORS_ORIGINS", default_origins).split(",")
+    origins = tuple(value.strip() for value in env.get("CORS_ORIGINS", default_origins).split(",")
                     if value.strip())
     try:
         for origin in origins:
@@ -40,7 +41,7 @@ def get_api_security_settings() -> APISecuritySettings:
                     or origin != f"{parsed.scheme}://{parsed.netloc}"
                     or parsed.port == 0 or any(char.isspace() for char in origin)):
                 raise ValueError
-        max_body_bytes = int(os.getenv("CHAT_MAX_BODY_BYTES", "262144"))
+        max_body_bytes = int(env.get("CHAT_MAX_BODY_BYTES", "262144"))
         if not 1024 <= max_body_bytes <= 3 * 1024 * 1024:
             raise ValueError
     except ValueError:
