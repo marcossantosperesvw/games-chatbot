@@ -1,3 +1,5 @@
+import "@fontsource-variable/inter";
+import "@fontsource-variable/space-grotesk";
 import type { Metadata } from "next";
 import "./globals.css";
 
