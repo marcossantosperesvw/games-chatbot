@@ -80,12 +80,15 @@ aws lightsail push-container-image --service-name "$service" --label "$label" --
 reference=$(aws lightsail get-container-images --service-name "$service" --output json |
   jq -er --arg prefix ":$service.$label." '.containerImages[].image | select(startswith($prefix))')
 [[ -n $reference && $reference != *$'\n'* ]] || fail "Referência da imagem ambígua."
+umask 077
+config=$(mktemp)
+trap 'rm -f "$config"' EXIT
 PILOT_PASSWORD=$password OPENAI_API_KEY=$key OPENAI_MODEL=$model IGDB_CLIENT_ID=$igdb \
   IGDB_CLIENT_SECRET=$secret YOUTUBE_API_KEY=$youtube jq --arg image "$reference" '
   .containers.chatbot.image = $image |
   .containers.chatbot.environment |= with_entries(if .key == "RAG_ENABLED" then . else .value = $ENV[.key] end)
-  | .containers.chatbot.environment |= with_entries(select(.value != ""))' deploy/lightsail-deployment.example.json |
-  aws lightsail create-container-service-deployment --cli-input-json file:///dev/stdin \
+  | .containers.chatbot.environment |= with_entries(select(.value != ""))' deploy/lightsail-deployment.example.json > "$config"
+aws lightsail create-container-service-deployment --cli-input-json "file://$config" \
     --query 'containerService.state' --output text
 unset key secret youtube
 for attempt in {1..60}; do

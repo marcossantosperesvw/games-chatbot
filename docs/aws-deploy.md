@@ -80,13 +80,14 @@ docker build --platform linux/amd64 -t games-chatbot:pilot .
 Teste a imagem com dados fictícios. Espere o backend iniciar. Os três resultados esperados são `online`, `401` e `200`.
 
 ```bash
+TEST_PASSWORD=$(openssl rand -hex 24)
 docker run --rm -d --name chat-teste -p 127.0.0.1:8080:8080 \
-  -e PILOT_PASSWORD=teste1234567890teste1234567890 \
+  -e PILOT_PASSWORD="$TEST_PASSWORD" \
   -e OPENAI_API_KEY=local-sem-credencial -e OPENAI_MODEL=validacao-local \
   games-chatbot:pilot
 curl -fsS --retry 8 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/api/health
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8080/api/chat
-curl -sS -o /dev/null -w '%{http_code}\n' -u piloto:teste1234567890teste1234567890 http://127.0.0.1:8080/privacidade
+curl -sS -o /dev/null -w '%{http_code}\n' -u "piloto:$TEST_PASSWORD" http://127.0.0.1:8080/privacidade
 docker stop chat-teste
 ```
 
