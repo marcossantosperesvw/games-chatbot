@@ -1,3 +1,4 @@
+import { validCovers } from "./recommendations.ts";
 import type { ChatMessage, Conversation, ConversationSession } from "@/types/chat";
 import { copyVideo, isVideoCurrent, isVideoList } from "./videos.ts";
 import { isStoreLinkList } from "./store-links.ts";
@@ -61,6 +62,10 @@ export function loadConversationSession(
   } catch {
     return { session: null, warning: UNAVAILABLE_WARNING, canPersist: false };
   }
+  return parseConversationSession(raw);
+}
+
+export function parseConversationSession(raw: string | null): LoadResult {
   if (raw === null) return { session: null, warning: null, canPersist: true };
 
   try {
@@ -76,8 +81,9 @@ export function loadConversationSession(
           draft: conversation.draft,
           createdAt: conversation.createdAt,
           updatedAt: conversation.updatedAt,
-          messages: conversation.messages.map(({ id, role, content, videos, store_links }) => ({
+          messages: conversation.messages.map(({ id, role, content, videos, store_links, covers }) => ({
             id, role, content,
+            ...(role === "assistant" && covers?.length ? { covers: validCovers(covers) } : {}),
             ...(role === "assistant" && isStoreLinkList(store_links) && store_links?.length
               ? { store_links: store_links.map(({ store, url }) => ({ store, url })) } : {}),
             ...(role === "assistant" && isVideoList(videos) && videos?.length

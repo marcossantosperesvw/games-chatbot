@@ -51,6 +51,12 @@ class CatalogDiscoveryQuery(BaseModel):
         return self
 
 
+class GameCover(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    image_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    store_urls: list[str]
+
+
 class CatalogGame(BaseModel):
     id: int = Field(strict=True, gt=0)
     name: Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1)]
@@ -60,6 +66,7 @@ class CatalogGame(BaseModel):
     game_modes: list[str] = Field(default_factory=list)
     release_date: date | None = None
     source_url: str | None = None
+    cover_id: str | None = Field(default=None, exclude=True)
     store_links: list[StoreLink] = Field(default_factory=list)
 
 

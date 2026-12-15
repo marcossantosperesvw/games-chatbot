@@ -1,12 +1,14 @@
 """Rota de chat e tradução de falhas para respostas HTTP."""
 
+import asyncio
 import logging
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 
 from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse
 from app.core.errors import AIConfigurationError, AIProviderError, AITimeoutError
 from app.core.usage_limits import UsageLimitError
+from app.services.session_history import reserve_public_request
 from app.services.chat_service import generate_reply
 
 
@@ -30,21 +32,34 @@ router = APIRouter(prefix="/api", tags=["chat"])
         },
     },
 )
-async def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
+async def chat(request: ChatRequest, http_request: Request, response: Response) -> ChatResponse:
     try:
+        history = getattr(http_request.app.state, "history", None)
+        login = getattr(http_request.state, "login", None)
+        if history and login and http_request.headers.get("X-Chat-Session") != login[0]:
+            raise HTTPException(status_code=401, detail="Recarregue a sessão.")
         admission = http_request.app.state.chat_admission
         admission.validate_context(len(request.message) + sum(len(item.content) for item in request.history))
         # Usar o peer interpretado pelo servidor ASGI, nunca ler X-Forwarded-For
         # diretamente. Proxies confiáveis serão configurados na implantação AWS.
         client_key = http_request.client.host if http_request.client else "unknown"
         with admission.admit(client_key):
+            await reserve_public_request(http_request, "chat", admission.settings.max_requests_per_day)
             message = await generate_reply(request, catalog=http_request.app.state.catalog,
                                            knowledge=http_request.app.state.knowledge,
                                            videos=http_request.app.state.videos)
+            if history and login:
+                try:
+                    await asyncio.to_thread(history.append, *login, request, message)
+                except Exception as error:
+                    logger.warning("Falha ao salvar sessão (%s)", type(error).__name__)
+                    response.headers["X-History-Error"] = "write"
         return ChatResponse(
             conversation_id=request.conversation_id,
             message=message,
         )
+    except HTTPException:
+        raise
     except UsageLimitError as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail, headers=error.headers) from None
     except (AIConfigurationError, AIProviderError, AITimeoutError) as error:

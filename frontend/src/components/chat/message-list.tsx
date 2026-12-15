@@ -1,17 +1,53 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { recommendationSegments } from "@/lib/recommendations";
-import type { ChatMessage } from "@/types/chat";
+import { replySegments } from "@/lib/recommendations";
+import type { ChatMessage, GameCover, StoreLink } from "@/types/chat";
 import { Brand } from "./brand";
 import { Icon } from "./icon";
 import { TutorialVideo } from "./tutorial-video";
+
+function RecommendationCard({ cover, links }: { cover: GameCover; links: StoreLink[] }) {
+  const [failed, setFailed] = useState(false);
+  if (failed && !links.length) return null;
+  return (
+    <article className="game-card recommendation">
+      {!failed && (
+        // A CDN da IGDB já entrega a miniatura dimensionada para a exportação estática.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          loading="lazy"
+          src={`https://images.igdb.com/igdb/image/upload/t_cover_big/${cover.image_id}.jpg`}
+          alt={`Capa de ${cover.title}`}
+          width={264}
+          height={374}
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+      <div>
+        <h3>{cover.title}</h3>
+        {!failed && <small>Capa via IGDB</small>}
+        <div className="store-actions">
+          {links.map(({ store, url }) => (
+            <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+              Ver {store === "Xbox" ? "no" : "na"} {store}<Icon name="arrow" size={17} />
+              <span className="sr-only"> (abre em nova aba)</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
 
 function AssistantReply({ message }: { message: ChatMessage }) {
   return (
     <>
       <h2 className="assistant-name"><Brand size={24} /></h2>
-      {recommendationSegments(message.content, message.store_links).map((part, index) =>
-        part.kind === "text" ? (
+      {replySegments(message.content, message.store_links, message.covers).map((part, index) =>
+        part.kind === "cover" ? (
+          <RecommendationCard key={part.cover.image_id} cover={part.cover} links={part.links} />
+        ) : part.kind === "text" ? (
           <p key={index}>
             {part.parts.map(({ text, href }, i) => href ? (
               <a key={i} href={href} target="_blank" rel="noopener noreferrer">{text}</a>

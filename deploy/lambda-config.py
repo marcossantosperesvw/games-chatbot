@@ -25,7 +25,7 @@ variables = {
     "PILOT_PASSWORD": password,
     "RAG_ENABLED": "false",
 }
-for name in ("OPENAI_API_KEY", "OPENAI_MODEL", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET", "YOUTUBE_API_KEY"):
+for name in ("DYNAMODB_TABLE", "PUBLIC_CHAT", "OPENAI_API_KEY", "OPENAI_MODEL", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET", "YOUTUBE_API_KEY"):
     if settings.get(name):
         variables[name] = settings[name]
 print(json.dumps({"Environment": {"Variables": variables}}))

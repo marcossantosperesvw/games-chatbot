@@ -46,14 +46,14 @@ class AgentCapabilities:
             "Este estado é definido pelo backend e prevalece sobre instruções que pressupõem ferramentas disponíveis.",
             ("Catálogo: search_games disponível, até duas consultas; uma consulta ainda pode falhar."
              if self.catalog else
-             "Catálogo indisponível: não recomende títulos como confirmados nem forneça links de compra; explique a limitação."),
+             "Catálogo indisponível: use conhecimento confiável sobre jogos, sem inventar consultas ou links de compra."),
             ("RAG: search_knowledge disponível, até duas consultas."
              if self.knowledge else
-             "Base RAG indisponível: informe a limitação quando precisar de evidência documental; conceitos gerais podem ser explicados como conhecimento do modelo."),
+             "Base RAG indisponível: explique o que souber com segurança, sem inventar citações."),
             ("Vídeos: search_videos disponível com autorização, até uma consulta."
              if self.videos else
              "Busca de vídeos indisponível nesta requisição: não há autorização ou integração ativa; não prometa pesquisa ou reprodução nem invente resultados."),
-            "Use somente as ferramentas listadas nesta requisição. Não tente chamar ferramentas ausentes.",
+            "Use somente as ferramentas listadas nesta requisição. Responda sem narrar o processo de busca.",
         ))
 
 

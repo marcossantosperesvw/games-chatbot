@@ -146,3 +146,57 @@ test("duas conversas enviam em paralelo sem randomUUID e recebem respostas fora 
     assert.equal(conversation.draft, "");
   }
 });
+
+test("restaura a capa da recomendação e preserva a loja se a imagem falhar", async (t) => {
+  const id = "550e8400-e29b-41d4-a716-446655440000";
+  const url = "https://store.steampowered.com/app/620";
+  const now = new Date().toISOString();
+  const document = await mountChat(t, (window) => {
+    window.sessionStorage.setItem("chat-jogos:session:v1", JSON.stringify({
+      version: 1, activeConversationId: id, conversations: [{
+        id, title: "Teste", draft: "", createdAt: now, updatedAt: now,
+        messages: [{
+          id, role: "assistant", content: "Portal 2\nSteam: " + url,
+          store_links: [{ store: "Steam", url }],
+          covers: [{ title: "Portal 2", image_id: "co123", store_urls: [url] },
+            { title: "Inválida", image_id: "../other", store_urls: [] }],
+        }],
+      }],
+    }));
+  });
+  const images = document.querySelectorAll(".recommendation img");
+  assert.equal(images.length, 1);
+  assert.equal(images[0].src, "https://images.igdb.com/igdb/image/upload/t_cover_big/co123.jpg");
+  await act(async () => images[0].dispatchEvent(new window.Event("error")));
+  assert.equal(document.querySelectorAll(".recommendation img").length, 0);
+  assert.equal(document.querySelector(".recommendation a").href, url);
+});
+
+test("piloto recupera conversas do servidor sem importar dados de outra sessão local", async (t) => {
+  const previous = process.env.NEXT_PUBLIC_API_URL;
+  process.env.NEXT_PUBLIC_API_URL = "";
+  t.after(() => {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL;
+    else process.env.NEXT_PUBLIC_API_URL = previous;
+  });
+  const id = "550e8400-e29b-41d4-a716-446655440000";
+  const now = new Date().toISOString();
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url, "/api/session");
+    return Response.json({
+      enabled: true, id: "session", remaining: 1200,
+      session: {
+        version: 1, activeConversationId: id,
+        conversations: [{
+          id, title: "Dica", draft: "", createdAt: now, updatedAt: now,
+          messages: [{ id, role: "assistant", content: "Experimente Portal 2." }],
+        }],
+      },
+    });
+  });
+  const document = await mountChat(t, (window) => {
+    window.sessionStorage.setItem("chat-jogos:session:v1", "outra sessão");
+  });
+  assert.match(document.querySelector('[role="log"]').textContent, /Experimente Portal 2/);
+  assert.equal(window.sessionStorage.getItem("chat-jogos:session:v1"), "outra sessão");
+});

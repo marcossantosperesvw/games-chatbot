@@ -55,3 +55,9 @@ def test_tool_revalidates_and_only_authorizes_current_mentioned_links():
     assert selected_store_links(f"Confira {URL}. Repetindo: {URL}", state) == [safe]
     assert selected_store_links(URL, CatalogContext(None)) == []
     assert normalize_game({"id":42, "name":"Teste", "websites":[{"url":"https://evil.example/game"}]}).store_links == []
+
+
+def test_only_igdb_image_ids_are_accepted_for_covers():
+    for image_id in ("co1234", "../other", "https://evil.example/game", None, 123):
+        game = normalize_game({"id": 42, "name": "Teste", "cover": {"image_id": image_id}})
+        assert game.cover_id == ("co1234" if image_id == "co1234" else None)

@@ -1,4 +1,4 @@
-import type { StoreLink } from "../types/chat.ts";
+import type { GameCover, StoreLink } from "../types/chat.ts";
 import { splitStoreLinks, trustedStore } from "./store-links.ts";
 
 type Segment =
@@ -42,4 +42,45 @@ export function recommendationSegments(content: string, links?: StoreLink[]): Se
   }
   appendText(content.length);
   return segments;
+}
+
+export function validCovers(input: unknown): GameCover[] {
+  if (!Array.isArray(input)) return [];
+  return input.slice(0, 5).flatMap((cover) => {
+    if (!cover || typeof cover.title !== "string" || !cover.title.trim() ||
+        cover.title.length > 200 || typeof cover.image_id !== "string" ||
+        !/^[a-zA-Z0-9_-]{1,64}$/.test(cover.image_id) || !Array.isArray(cover.store_urls)) return [];
+    return [{
+      title: cover.title,
+      image_id: cover.image_id,
+      store_urls: cover.store_urls.filter((url: unknown) => trustedStore(url)),
+    }];
+  });
+}
+
+type CoverSegment = { kind: "cover"; cover: GameCover; links: StoreLink[] };
+
+export function replySegments(content: string, links?: StoreLink[], covers?: GameCover[]): (Segment | CoverSegment)[] {
+  const segments = recommendationSegments(content, links);
+  const cards: CoverSegment[] = validCovers(covers).map(cover => ({ kind: "cover", cover, links: [] }));
+  if (!cards.length) return segments;
+
+  const result: (Segment | CoverSegment)[] = [];
+  for (const segment of segments) {
+    if (segment.kind === "text") {
+      result.push(segment);
+      continue;
+    }
+    const card = cards.find(item => item.cover.store_urls.includes(segment.url));
+    if (!card) {
+      result.push(segment);
+      continue;
+    }
+    if (segment.description) {
+      result.push({ kind: "text", parts: [{ text: segment.description }] });
+    }
+    if (!card.links.length) result.push(card);
+    card.links.push({ url: segment.url, store: segment.store });
+  }
+  return result.concat(cards.filter(card => !card.links.length));
 }
