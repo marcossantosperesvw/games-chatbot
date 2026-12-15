@@ -202,3 +202,23 @@ def test_link_from_history_is_not_whitelisted(monkeypatch):
     ])
     with pytest.raises(AIProviderError):
         asyncio.run(chat_service.generate_reply(request))
+
+
+def test_recommendation_keeps_pc_options_after_console_links():
+    data = result()
+    urls = [
+        "https://store.playstation.com/en-us/concept/1234",
+        "https://www.xbox.com/en-us/games/store/test/ABC123",
+        URL,
+        "https://www.gog.com/game/test",
+        URL,
+    ]
+    data.games[0].store_links = [
+        StoreLink(store=store, url=url)
+        for store, url in zip(["PlayStation", "Xbox", "Steam", "GOG", "Steam"], urls)
+    ]
+    state = CatalogContext(SimpleNamespace(search=AsyncMock(return_value=data)))
+    body = asyncio.run(invoke(state, query="Teste"))
+    assert [link["url"] for link in body["games"][0]["store_links"]] == urls[:4]
+    assert URL in state.store_candidates
+    validate_reply_urls(f"Steam: {URL}", state)

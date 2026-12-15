@@ -112,6 +112,9 @@ def test_sdk_sends_history_once_and_disables_storage_and_traces(monkeypatch):
     "Evite narrar consultas, tentativas, falhas, filtros, fontes ou ferramentas",
     "Mude apenas o critério que a pessoa aceitou flexibilizar",
     "Complete dados ausentes com conhecimento geral confiável",
+    "Inclua os links de loja na primeira recomendação",
+    "Para PC, priorize a Steam",
+    "um exemplo concreto de como se joga",
     "Não use Markdown",
 ])
 def test_sdk_receives_recommendation_rules(monkeypatch, rule):
