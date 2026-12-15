@@ -139,7 +139,7 @@ chatbot/
 ├── knowledge/               # Documentos Markdown e metadados JSON do RAG
 ├── shared/                  # Política de lojas e casos de validação comuns
 ├── docs/                    # Guias técnicos e decisões de arquitetura
-└── template.yaml            # Esboço AWS SAM; sem recursos de deploy definidos
+└── template.yaml            # Infraestrutura do piloto no AWS Lightsail
 ```
 
 ## Execução local
@@ -233,6 +233,10 @@ configurados, teste também pela interface:
 
 Requisições reais ao chat podem gerar cobrança OpenAI. O health check apenas
 confirma que o backend responde: não testa credenciais, saldo ou todas as integrações.
+
+## Deploy na AWS
+
+O [guia de deploy](docs/aws-deploy.md) descreve a validação local, os custos e a publicação do piloto no Lightsail.
 
 ## Configuração
 

@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+const staticExport = process.env.STATIC_EXPORT === "1";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  async headers() {
+  output: staticExport ? "export" : undefined,
+  headers: staticExport ? undefined : async () => {
     return [{
       source: "/:path*",
       headers: [
@@ -13,8 +16,8 @@ const nextConfig: NextConfig = {
       ],
     }];
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: !staticExport,
+  partialPrefetching: !staticExport,
   turbopack: {
     root: path.resolve(__dirname, ".."),
     rules: {

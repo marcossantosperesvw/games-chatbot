@@ -198,8 +198,8 @@ npm audit --omit=dev
 npm audit
 ```
 
-A atualização de segurança usa Next.js e `eslint-config-next` 16.4.3 e Zod
-4.6.7 no lockfile. O override de `minimatch` para 11.0.1 remove as versões
+A atualização de segurança usa Next.js e `eslint-config-next` 16.5.1 e
+`cross-spawn` 7.1.2 no lockfile. O override de `minimatch` para 11.0.13 remove as versões
 afetadas pelo [aviso de segurança](https://github.com/advisories/GHSA-g3hv-75wg-m249).
 Na verificação desta atualização, tanto a auditoria completa quanto a de
 produção retornaram zero vulnerabilidades.
