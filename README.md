@@ -4,15 +4,18 @@ Assistente web para descobrir jogos e esclarecer dúvidas sobre plataformas.
 Combina conversas contextualizadas, catálogo IGDB, recuperação de documentos
 locais (RAG) e tutoriais do YouTube exibidos na própria conversa.
 
+![Tela inicial do ChatQuest no computador, com histórico lateral e quatro sugestões de perguntas](docs/screenshots/inicio-desktop.png)
+
 ## Navegação
 
+- [Capturas de tela](#capturas-de-tela)
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias](#tecnologias)
 - [Arquitetura](#arquitetura)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Execução local](#execução-local)
 - [Configuração](#configuração)
-- [Deploy na AWS](docs/aws-deploy.md)
+- [Deploy na AWS](#deploy-na-aws)
 - [Deploy em host controlado](docs/deploy.md)
 - [Base documental e RAG](#base-documental-e-rag)
 - [API](#api)
@@ -20,6 +23,17 @@ locais (RAG) e tutoriais do YouTube exibidos na própria conversa.
 - [Segurança, privacidade e custos](#segurança-privacidade-e-custos)
 - [Solução de problemas](#solução-de-problemas)
 - [Documentação complementar](#documentação-complementar)
+
+## Capturas de tela
+
+No celular, escolha uma sugestão ou escreva sua pergunta. A segunda captura
+mostra uma resposta de demonstração com um link verificado para a Steam.
+
+<p align="center">
+  <img src="docs/screenshots/inicio-celular.png" width="35%" alt="Tela inicial no celular com sugestões de perguntas e opção de incluir tutoriais">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/recomendacao-celular.png" width="35%" alt="Conversa de demonstração com recomendação de Portal 2 para dois jogadores no PC e link para a Steam">
+</p>
 
 ## Funcionalidades
 
@@ -142,7 +156,7 @@ chatbot/
 ├── knowledge/               # Documentos Markdown e metadados JSON do RAG
 ├── shared/                  # Política de lojas e casos de validação comuns
 ├── docs/                    # Guias técnicos e decisões de arquitetura
-├── deploy/                  # Publicação e configuração do Lightsail
+├── deploy/                  # Publicação no Lambda e no Lightsail
 ├── Dockerfile               # Build do frontend e da API
 └── template.yaml            # Infraestrutura do piloto no AWS Lightsail
 ```
@@ -241,11 +255,16 @@ confirma que o backend responde: não testa credenciais, saldo ou todas as integ
 
 ## Deploy na AWS
 
-O [guia de deploy](docs/aws-deploy.md) descreve a validação local, os custos e a publicação do piloto no Lightsail.
-A imagem serve o frontend estático e a API no mesmo domínio. O usuário `piloto` usa
-a senha de `PILOT_PASSWORD`. Apenas `GET /api/health` é público. O gateway integrado
-gera a chave interna na inicialização. Para manter dois processos com um gateway
-externo, consulte o [guia para host controlado](docs/deploy.md).
+O piloto usa [AWS Lambda em São Paulo](docs/aws-lambda.md) com uma URL HTTPS.
+O mesmo domínio serve o frontend estático e a API. O navegador mostra um
+formulário de acesso e recebe um cookie de sessão de até oito horas.
+O endpoint `GET /api/health` responde sem autenticação. O chat e o catálogo
+exigem a senha do piloto. Uma resposta positiva do health check confirma
+que a aplicação iniciou. Teste também uma mensagem para validar a OpenAI.
+
+Para um serviço de contêineres com um nó, veja a
+[alternativa no Lightsail](docs/aws-deploy.md). Para executar o frontend
+e a API separadamente, consulte o [guia de host controlado](docs/deploy.md).
 
 ## Configuração
 
@@ -448,7 +467,9 @@ ser registrados para a revisão e o ambiente efetivamente testados.
 | [RAG operacional](docs/rag-usage.md) | Indexação, busca, configuração e segurança |
 | [Base de conhecimento](knowledge/README.md) | Formato dos documentos e metadados |
 | [YouTube](docs/youtube-tutorials.md) | Configuração, autorização, player e limites |
-| [Deploy](docs/deploy.md) | Build, execução dos serviços, validação e rollback em host controlado |
+| [AWS Lambda](docs/aws-lambda.md) | Publicação do piloto, autenticação, atualização de credenciais e validação |
+| [Lightsail](docs/aws-deploy.md) | Alternativa com Docker e CloudFormation |
+| [Host controlado](docs/deploy.md) | Build, execução dos serviços, validação e rollback em host controlado |
 
 Os guias técnicos detalham a configuração e os limites das integrações.
 
