@@ -62,6 +62,10 @@ export function loadConversationSession(
   } catch {
     return { session: null, warning: UNAVAILABLE_WARNING, canPersist: false };
   }
+  return parseConversationSession(raw);
+}
+
+export function parseConversationSession(raw: string | null): LoadResult {
   if (raw === null) return { session: null, warning: null, canPersist: true };
 
   try {

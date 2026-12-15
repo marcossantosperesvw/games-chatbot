@@ -12,6 +12,7 @@ from app.catalog.errors import (
 )
 from app.catalog.schemas import CatalogQuery, CatalogSearchResult
 from app.core.usage_limits import UsageLimitError
+from app.services.session_history import reserve_public_request
 
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ async def search_games(request: Request, params: Annotated[CatalogQuery, Query()
     try:
         client_key = request.client.host if request.client else "unknown"
         with request.app.state.catalog_admission.admit(client_key):
+            await reserve_public_request(request, "catalog", request.app.state.catalog_admission.settings.max_requests_per_day)
             return await request.app.state.catalog.search(params)
     except UsageLimitError as error:
         raise HTTPException(

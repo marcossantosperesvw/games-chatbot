@@ -53,6 +53,7 @@ export interface ChatRequest {
 }
 
 export interface ChatResponse {
+  historyError?: boolean;
   conversation_id: string;
   message: {
     role: "assistant";

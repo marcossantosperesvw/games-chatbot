@@ -28,6 +28,7 @@ function isChatResponse(value: unknown): value is ChatResponse {
 export async function sendChatMessage(
   request: ChatRequest,
   signal?: AbortSignal,
+  sessionId?: string,
 ): Promise<ChatResponse> {
   const timeout = AbortSignal.timeout(30_000);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -36,7 +37,7 @@ export async function sendChatMessage(
   try {
     response = await fetch(`${API_URL}/api/chat`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(sessionId ? { "X-Chat-Session": sessionId } : {}) },
       body: JSON.stringify(request),
       signal: requestSignal,
     });
@@ -67,6 +68,7 @@ export async function sendChatMessage(
       );
     }
     if (response.status === 429) {
+      if (errorCode === "session_limit") throw new Error("Limite da sessão ou do dia atingido. Tente mais tarde.");
       if (errorCode === "daily_limit") {
         throw new Error("O limite diário de mensagens do chat foi atingido. O limite é renovado às 00:00 UTC; tente novamente após a renovação.");
       }
@@ -104,5 +106,5 @@ export async function sendChatMessage(
     throw new Error("O servidor retornou uma resposta inválida. Tente novamente.");
   }
 
-  return data;
+  return response.headers?.get("X-History-Error") ? { ...data, historyError: true } : data;
 }

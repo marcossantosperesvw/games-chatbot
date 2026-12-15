@@ -36,7 +36,7 @@ export function ConversationSidebar({
           })}
         </ul>
       </nav>
-      <p><Icon name="clock" size={17} />As conversas voltam ao atualizar esta aba. Fechar a aba normalmente encerra a sessão.</p>
+      <p><Icon name="clock" size={17} />O histórico fica disponível durante a sessão.</p>
     </>
   );
 }
