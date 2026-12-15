@@ -1,4 +1,4 @@
-# Games Advisor Chatbot
+# ChatQuest
 
 Assistente web para descobrir jogos e esclarecer dúvidas sobre plataformas.
 Combina conversas contextualizadas, catálogo IGDB, recuperação de documentos

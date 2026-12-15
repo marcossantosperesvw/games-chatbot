@@ -7,7 +7,9 @@ import { loadChat } from "./helpers/load-chat.mjs";
 async function mountChat(t, prepare = () => {}) {
   const dom = new JSDOM('<div id="root"></div>', { url: "http://192.168.1.10:3000" });
   Object.defineProperty(dom.window.crypto, "randomUUID", { value: undefined });
-  dom.window.matchMedia = () => ({ matches: true });
+  dom.window.matchMedia = () => Object.assign(new dom.window.EventTarget(), { matches: true });
+  dom.window.HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  dom.window.HTMLDialogElement.prototype.close ??= function () { this.open = false; };
   dom.window.HTMLElement.prototype.scrollIntoView = () => {};
   const originals = new Map();
   let root;
@@ -40,45 +42,42 @@ async function mountChat(t, prepare = () => {}) {
 test("sessão nova sem randomUUID sai da recuperação e mostra sugestões", async (t) => {
   const document = await mountChat(t);
   assert.doesNotMatch(document.body.textContent, /Recuperando conversas/);
-  assert.match(document.body.textContent, /O que vamos jogar ou aprender hoje/);
+  assert.match(document.body.textContent, /Qual é a sua próxima missão/);
   assert.match(document.body.textContent, /Quero um jogo cooperativo/);
   assert.equal(document.querySelector("textarea").disabled, false);
 });
 
 test("shell ocupa a janela no desktop e preserva os controles do layout mobile", async (t) => {
   const document = await mountChat(t);
-  const main = document.querySelector("main");
-  assert.ok(main.classList.contains("md:h-dvh"));
-  assert.equal(main.classList.contains("max-w-7xl"), false);
-  assert.equal(main.classList.contains("overflow-hidden"), false);
-  const sidebar = document.querySelector("#conversation-sidebar");
-  assert.ok(sidebar.classList.contains("md:w-64"));
-  assert.ok(sidebar.parentElement.classList.contains("md:flex-1"));
-  assert.ok(sidebar.parentElement.classList.contains("md:rounded-none"));
-  const consent = document.querySelector('input[type="checkbox"]');
-  assert.ok(consent.closest("label").classList.contains("max-w-3xl"));
-  const toggle = document.querySelector('[aria-controls="conversation-sidebar"]');
-  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  const main = document.querySelector("main.chat-shell");
+  const sidebar = main.querySelector("aside.desktop");
+  assert.ok(sidebar.querySelector('nav[aria-label="Selecionar conversa"]'));
+  assert.ok(main.querySelector('.composer .consent input[type="checkbox"]'));
+  const drawer = main.querySelector("dialog");
+  const toggle = main.querySelector('button[aria-haspopup="dialog"]');
+  assert.equal(drawer.open, false);
   await act(async () => toggle.click());
-  assert.equal(toggle.getAttribute("aria-expanded"), "true");
-  assert.ok(sidebar.classList.contains("flex"));
+  assert.equal(drawer.open, true);
+  assert.equal(drawer.querySelector("nav").textContent, sidebar.querySelector("nav").textContent);
+  await act(async () => drawer.querySelector('[aria-label="Fechar conversas"]').click());
+  assert.equal(drawer.open, false);
   await act(async () => toggle.click());
-  assert.equal(toggle.getAttribute("aria-expanded"), "false");
-  assert.ok(sidebar.classList.contains("hidden"));
+  await act(async () => drawer.querySelector("nav button").click());
+  assert.equal(drawer.open, false);
 });
 
 test("dados inválidos são preservados sem impedir sugestões e nova conversa", async (t) => {
   const document = await mountChat(t, (window) => {
     window.sessionStorage.setItem("chat-jogos:session:v1", "dados inválidos");
   });
-  assert.match(document.body.textContent, /O que vamos jogar ou aprender hoje/);
+  assert.match(document.body.textContent, /Qual é a sua próxima missão/);
   assert.match(document.body.textContent, /Não foi possível recuperar os dados salvos/);
   await act(async () => {
     [...document.querySelectorAll("button")].find((button) =>
-      button.textContent.trim() === "+ Nova conversa").click();
+      button.textContent.trim() === "Nova conversa").click();
   });
   assert.equal(window.sessionStorage.getItem("chat-jogos:session:v1"), "dados inválidos");
-  assert.equal(document.querySelectorAll('nav[aria-label="Selecionar conversa"] button').length, 2);
+  assert.equal(document.querySelectorAll('aside nav[aria-label="Selecionar conversa"] button').length, 2);
 });
 
 test("armazenamento bloqueado permite iniciar o chat apenas em memória", async (t) => {
@@ -120,19 +119,19 @@ test("duas conversas enviam em paralelo sem randomUUID e recebem respostas fora 
   // A second send in the same conversation stays blocked.
   await submit();
   assert.equal(requests.length, 1);
-  await click("+ Nova conversa");
+  await click("Nova conversa");
   assert.equal(document.querySelector("textarea").disabled, false);
   await click("Como funciona o Steam Cloud?");
   await submit();
   assert.equal(requests.length, 2);
   assert.notEqual(requests[0].request.conversation_id, requests[1].request.conversation_id);
   assert.deepEqual(requests.map(({ request }) => request.history), [[], []]);
-  assert.equal((document.body.textContent.match(/Aguardando resposta/g) ?? []).length, 2);
+  assert.equal((document.querySelector("aside").textContent.match(/Aguardando resposta/g) ?? []).length, 2);
 
   await reply(1, "Resposta da conversa B");
   assert.match(document.body.textContent, /Resposta da conversa B/);
   await act(async () => document.querySelector(
-    '[aria-label="Abrir conversa: Quero um jogo cooperativo"]',
+    'aside nav button[title="Quero um jogo cooperativo"]',
   ).click());
   assert.doesNotMatch(document.querySelector('[role="log"]').textContent, /Resposta da conversa B/);
   assert.equal(document.querySelector("textarea").disabled, true);
