@@ -1,168 +1,127 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { useChat } from "@/hooks/use-chat";
 
+import { Brand, BRAND_NAME } from "./brand";
 import { ChatComposer } from "./chat-composer";
-import { MessageList } from "./message-list";
 import { ConversationSidebar } from "./conversation-sidebar";
+import { Icon } from "./icon";
+import { MessageList } from "./message-list";
 
 const SUGGESTIONS = [
-  "Quero um jogo cooperativo",
-  "Como instalar a Epic Games no Windows?",
-  "Como funciona o Steam Cloud?",
-  "Como conectar meu controle ao PC?",
-];
+  ["people", "Quero um jogo cooperativo"],
+  ["download", "Como instalar a Epic Games no Windows?"],
+  ["cloud", "Como funciona o Steam Cloud?"],
+  ["gamepad", "Como conectar meu controle ao PC?"],
+] as const;
 
 export function Chat() {
   const chat = useChat();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const sidebarToggle = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
 
-  function startNewConversation() {
-    chat.startNewConversation();
-    setIsSidebarOpen(false);
-  }
-
-  function selectConversation(id: string) {
-    chat.selectConversation(id);
-    if (isSidebarOpen) {
-      setIsSidebarOpen(false);
-      sidebarToggle.current?.focus();
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    function closeDrawer() {
+      if (desktop.matches) drawer.current?.close();
     }
-  }
+    desktop.addEventListener("change", closeDrawer);
+    return () => desktop.removeEventListener("change", closeDrawer);
+  }, []);
+
+  const history = (
+    <ConversationSidebar
+      conversations={chat.conversations}
+      activeConversationId={chat.activeConversation?.id}
+      pendingConversationIds={chat.pendingConversationIds}
+      onSelect={(id) => {
+        chat.selectConversation(id);
+        drawer.current?.close();
+      }}
+    />
+  );
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-7xl flex-col px-3 py-4 sm:px-6 sm:py-6">
-      <header className="mb-5 flex items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-indigo-400/30 bg-indigo-500/10 text-indigo-300"
-            aria-hidden="true"
-          >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-            >
-              <path d="M8 7h8a4 4 0 0 1 3.9 3.1l1.2 5.4a2.5 2.5 0 0 1-4.2 2.3L14 15h-4l-2.9 2.8a2.5 2.5 0 0 1-4.2-2.3l1.2-5.4A4 4 0 0 1 8 7Z" />
-              <path
-                d="M7 9v5m-2.5-2.5h5M16 10h.01M18 12h.01"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-white sm:text-lg">
-              Chat Jogos
-            </h1>
-            <p className="text-xs text-slate-400">
-              Descubra jogos, aprenda e tire suas dúvidas
-            </p>
+    <main className="chat-shell">
+      <aside className="sidebar desktop" aria-label="Conversas da sessão">
+        <div className="sidebar-header"><Brand /></div>
+        {history}
+      </aside>
+      <dialog ref={drawer} className="drawer" aria-label="Conversas da sessão"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) drawer.current?.close();
+        }}>
+        <div className="sidebar">
+          <div className="sidebar-header">
+            <Brand />
+            <button type="button" className="icon-button" aria-label="Fechar conversas"
+              onClick={() => drawer.current?.close()}><Icon name="close" /></button>
           </div>
+          {history}
         </div>
-        <span className="rounded-full border border-indigo-400/20 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-200">
-          Assistente IA
-        </span>
-      </header>
-
-      {chat.storageWarning && (
-        <p role="status" className="mb-3 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-sm text-amber-200">
-          {chat.storageWarning}
-        </p>
-      )}
-      <div
-        className="flex h-[calc(100svh-10rem)] min-h-96 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-2xl shadow-black/20 sm:h-[calc(100svh-11rem)] md:flex-row"
-      >
-        <ConversationSidebar
-          conversations={chat.conversations}
-          activeConversationId={chat.activeConversation?.id}
-          pendingConversationIds={chat.pendingConversationIds}
-          isOpen={isSidebarOpen}
-          onSelect={selectConversation}
-        />
-        <section
-          aria-label="Chat sobre jogos"
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-4 sm:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                ref={sidebarToggle}
-                type="button"
-                aria-controls="conversation-sidebar"
-                aria-expanded={isSidebarOpen}
-                onClick={() => setIsSidebarOpen((open) => !open)}
-                className="shrink-0 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-200 focus-visible:outline-2 focus-visible:outline-indigo-300 md:hidden"
-              >
-                Conversas
-              </button>
-              <h2 className="truncate text-sm font-medium text-slate-200" title={chat.activeConversation?.title}>
-                {chat.activeConversation?.title ?? "Conversa atual"}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={startNewConversation}
-              disabled={!chat.isReady}
-              className="shrink-0 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-indigo-400 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              + Nova conversa
-            </button>
+      </dialog>
+      <section className="workspace" aria-label="Chat sobre jogos">
+        <header className="chat-header">
+          <button type="button" className="icon-button mobile" aria-label="Conversas"
+            aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+            <Icon name="menu" size={24} />
+          </button>
+          <h1>
+            <span className="mobile"><Brand /></span>
+            <span className="desktop truncate" title={chat.activeConversation?.title}>
+              {chat.activeConversation?.title ?? BRAND_NAME}
+            </span>
+          </h1>
+          <button type="button" className="new-chat" disabled={!chat.isReady}
+            aria-label="Nova conversa" onClick={chat.startNewConversation}>
+            <Icon name="plus" /><span className="desktop">Nova conversa</span>
+          </button>
+        </header>
+        {chat.storageWarning && (
+          <p role="status" className="notice warning"><Icon name="alert" />{chat.storageWarning}</p>
+        )}
+        {!chat.isReady ? (
+          <div role="status" className="loading-session">
+            <span className="spinner" />Recuperando conversas da sessão…
           </div>
-
-          {!chat.isReady ? (
-            <div role="status" className="flex flex-1 items-center justify-center text-sm text-slate-400">
-              Recuperando conversas da sessão…
-            </div>
-          ) : chat.messages.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-5 py-10 text-center">
-              <p className="mb-4 text-xs font-semibold tracking-[0.2em] text-indigo-300">
-                APERTE START
-              </p>
-              <h2 className="max-w-lg text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl">
-                O que vamos jogar ou aprender hoje?
-              </h2>
-              <p className="mt-4 max-w-md text-sm leading-6 text-slate-400">
-                Escolha uma sugestão ou mande sua pergunta.
-              </p>
-              <div className="mt-7 flex max-w-xl flex-wrap justify-center gap-2">
-                {SUGGESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => chat.setDraft(suggestion)}
-                    className="rounded-xl border border-slate-700 bg-slate-800/50 px-4 py-3 text-xs text-slate-300 transition-colors hover:border-indigo-400/70 hover:bg-indigo-500/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
-                  >
-                    {suggestion}
+        ) : chat.messages.length === 0 ? (
+          <div className="welcome-scroll">
+            <div className="welcome column">
+              <div className="landscape" aria-hidden="true" />
+              <h2>Qual é a sua próxima missão?</h2>
+              <p>Descubra um jogo, peça um tutorial ou tire uma dúvida.</p>
+              <div className="suggestions">
+                {SUGGESTIONS.map(([icon, text]) => (
+                  <button key={icon} type="button" onClick={() => {
+                    chat.setDraft(text);
+                    input.current?.focus();
+                  }}>
+                    <Icon name={icon} size={23} />
+                    {text}
+                    <Icon name="arrow" size={16} />
                   </button>
                 ))}
               </div>
             </div>
-          ) : (
-            <MessageList
-              key={`messages-${chat.activeConversation?.id}`}
-              messages={chat.messages}
-              isSending={chat.isSending}
-            />
-          )}
-
-          <div className="border-t border-slate-800 px-4 py-2 text-xs leading-5 text-slate-400 sm:px-8">
-            <label className="flex items-start gap-2">
-              <input type="checkbox" checked={chat.includeVideos} disabled={chat.isSending}
-                onChange={(event) => chat.setIncludeVideos(event.target.checked)} className="mt-1 accent-indigo-500" />
-              <span>Incluir tutoriais do YouTube quando úteis. Autorizo o envio dos termos relevantes da pergunta ao Google e aceito os{" "}
-                <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="underline">Termos do YouTube</a>{" "}
-                e a <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="underline">política de privacidade</a>.
-              </span>
-            </label>
           </div>
+        ) : (
+          <MessageList key={chat.activeConversation?.id} messages={chat.messages} isSending={chat.isSending} />
+        )}
+        <div className="composer column">
+          <label className="consent">
+            <input type="checkbox" checked={chat.includeVideos} disabled={chat.isSending}
+              onChange={(event) => chat.setIncludeVideos(event.target.checked)} />
+            <span><strong>Incluir tutoriais do YouTube.</strong>{" "}
+              Autorizo o envio dos termos relevantes da pergunta ao Google e aceito os{" "}
+              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Termos do YouTube</a>{" "}
+              e a <a href="/privacidade" target="_blank" rel="noopener noreferrer">política de privacidade</a>.
+            </span>
+          </label>
           <ChatComposer
-            key={`composer-${chat.activeConversation?.id}`}
+            key={chat.activeConversation?.id}
+            input={input}
             draft={chat.draft}
             isSending={chat.isSending}
             isBlocked={!chat.isReady}
@@ -171,13 +130,8 @@ export function Chat() {
             onDraftChange={chat.setDraft}
             onSend={chat.sendMessage}
           />
-        </section>
-      </div>
-      <p className="mt-4 text-center text-xs leading-5 text-slate-500">
-        Respostas geradas por IA podem conter erros. O conteúdo da conversa atual é enviado à OpenAI.
-        {" "}
-        As conversas são recuperadas ao atualizar esta aba. Fechar a aba normalmente encerra a sessão.
-      </p>
+        </div>
+      </section>
     </main>
   );
 }

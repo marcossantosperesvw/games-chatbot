@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar no ChatQuest</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; color: #f4f8ff;
+    font: 1rem/1.5 system-ui,sans-serif; background: radial-gradient(ellipse at top,#152d45,#0b1020 70%); }
+  main { width: min(25rem, 92vw); padding: 2rem; background: #101a30; border: 1px solid #2c3a54; border-radius: 1.25rem }
+  h1 { display: flex; align-items: center; margin: 0 0 1.5rem; letter-spacing: -.04em }
+  span,svg { color: #60f5ce } svg { margin-right: .6rem }
+  label { color: #c3cee1 }
+  input,button { width: 100%; font: inherit; padding: .8rem; border: 1px solid #405477; border-radius: .75rem }
+  input { margin: .5rem 0 1rem; background: #0b1020; color: inherit }
+  button { background: #60f5ce; color: #062329; font-weight: 700; cursor: pointer; border: none }
+  :focus-visible { outline: 3px solid #60f5ce; outline-offset: 3px }
+  [role=alert] { color: #ffb6c2 }
+</style>
+<main>
+  <h1><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M8 5.5h8c3 0 4.4 2.2 5 5l1 5a2.7 2.7 0 0 1-4.5 2.6L14 15h-4l-3.5 3.1A2.7 2.7 0 0 1 2 15.5l1-5c.6-2.8 2-5 5-5ZM6 10.5h4M8 8.5v4M15 11.5h.1m2.4-2h.1"/></svg>Chat<span>Quest</span></h1>
+  <form action="/login" method="post">
+    <label for="password">Senha de acesso ao piloto</label>
+    <input id="password" type="password" name="password" autocomplete="current-password" required>
+    <!-- feedback -->
+    <button type="submit">Entrar</button>
+  </form>
+</main>
+</html>

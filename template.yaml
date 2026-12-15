@@ -1,8 +1,23 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Transform: AWS::Serverless-2016-10-31
-Description: >
-  Chatbot Project
+Description: Servico Lightsail para o piloto do ChatQuest
 
-  SAM Template for a chatbot project with backend and frontend.
+Parameters:
+  ServiceName:
+    Type: String
+    Default: games-chatbot-pilot
+    AllowedPattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
 
-# More resources can be added here as needed.
+Resources:
+  ChatbotService:
+    Type: AWS::Lightsail::Container
+    Properties:
+      ServiceName: !Ref ServiceName
+      Power: micro
+      Scale: 1
+      Tags:
+        - Key: Project
+          Value: games-chatbot
+
+Outputs:
+  ServiceName:
+    Value: !Ref ServiceName

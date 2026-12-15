@@ -1,6 +1,6 @@
 # Backend
 
-API FastAPI do Chat Jogos. Coordena o agente OpenAI e as integrações com IGDB,
+API FastAPI do ChatQuest. Coordena o agente OpenAI e as integrações com IGDB,
 documentos locais e YouTube. O frontend consome as rotas HTTP descritas abaixo.
 
 Para a visão geral e os pré-requisitos, consulte o [README principal](../README.md).
@@ -52,6 +52,43 @@ o histórico também consome tokens e chamadas que falham ou expiram podem ter c
 ```dotenv
 CORS_ORIGINS=https://chat.exemplo.com,https://admin.exemplo.com
 ```
+
+### Limites de uso do chat
+
+Os valores abaixo são configuráveis em `.env` e carregados na inicialização.
+Não é necessário alterar seu arquivo local: se as variáveis estiverem ausentes,
+estes padrões são aplicados. Reinicie a API após mudar uma configuração.
+
+| Variável | Padrão | Controle |
+| --- | --- | --- |
+| `CHAT_MAX_CONTEXT_CHARACTERS` | `24000` | Soma de pergunta e histórico, em pontos de código Unicode, após validação dos textos |
+| `CHAT_REQUESTS_PER_MINUTE` | `6` | Requisições aceitas por IP em janela móvel de 60 segundos |
+| `CHAT_MAX_CONCURRENT_REQUESTS` | `2` | Execuções simultâneas, sem fila |
+| `CHAT_MAX_REQUESTS_PER_DAY` | `200` | Requisições aceitas no processo por dia UTC |
+
+O contexto excedente recebe HTTP 413 antes de reservar uma vaga ou chamar a IA;
+nenhuma mensagem é truncada. Taxa e cota diária retornam HTTP 429; servidor ocupado,
+HTTP 503. O cabeçalho `X-Chat-Error` distingue `context_limit`, `rate_limit`,
+`daily_limit`, `capacity_limit` e `body_limit`. `Retry-After`, em segundos, acompanha recusas
+temporárias e é exposto por CORS. O frontend orienta a nova tentativa sem reenviar.
+
+Somente requisições admitidas consomem cotas. Falhas do provedor, classificações
+fora de escopo, timeouts e cancelamentos também contam após a admissão, porque
+podem consumir recursos/tokens; a vaga de concorrência é sempre liberada.
+Mensagens inválidas e recusas por contexto, taxa ou capacidade não consomem cotas.
+
+Os limites são locais a **um processo** e reiniciam com ele; vários workers ou
+réplicas multiplicam os limites. IPs sem atividade expiram da janela; no máximo
+1.024 IPs são mantidos, recusando novos clientes temporariamente se a tabela
+estiver cheia. Clientes que compartilham IP compartilham a taxa.
+As cotas por IP usam o endereço do cliente informado pelo servidor ASGI.
+
+A API lê até 256 KiB de JSON em até 10 segundos, inclusive em envios por partes.
+Ajuste `CHAT_MAX_BODY_BYTES` se o limite de contexto ou a serialização do cliente
+exigir um corpo maior. A rota `/api/games` tem cotas independentes de 12 consultas
+por minuto por IP, 2 simultâneas e 300 por dia UTC, configuráveis com
+`CATALOG_REQUESTS_PER_MINUTE`, `CATALOG_MAX_CONCURRENT_REQUESTS` e
+`CATALOG_MAX_REQUESTS_PER_DAY`. Os controles do cliente IGDB também se aplicam.
 
 ## Executar localmente
 
@@ -145,18 +182,22 @@ são rejeitadas, sem truncamento silencioso, para manter o próximo turno válid
 
 ### Erros
 
-- **HTTP 422:** JSON malformado ou contrato inválido. O campo `detail` contém
-  uma lista de erros de validação do FastAPI/Pydantic; `loc` identifica o campo,
-  `type` identifica a categoria e `msg` explica o problema. As mensagens de
-  validação podem estar em inglês. A interface poderá apresentar textos em
-  português a partir dessas informações.
+- **HTTP 422** indica JSON malformado ou contrato inválido. O campo `detail`
+  contém a localização e a categoria de cada erro, com mensagem genérica.
 - **HTTP 500:** falha inesperada durante o processamento. O campo `detail`
   contém o texto `Não foi possível processar a mensagem. Tente novamente.`.
   O log registra somente a categoria da exceção e o identificador da conversa.
 - **HTTP 502:** falha de comunicação/provedor ou resposta inválida da IA, incluindo
   chave recusada, modelo inacessível ou cota excedida. Confira credenciais,
   acesso ao modelo, saldo e limites no painel; os detalhes do provedor não são expostos.
-- **HTTP 503:** chave/modelo ausentes ou configuração local inválida. Corrija `.env`
+- **HTTP 403** indica que a chave interna do gateway está ausente ou inválida.
+- **HTTP 408** indica que o corpo levou mais de 10 segundos para chegar.
+- **HTTP 413** indica excesso de contexto (`context_limit`) ou de bytes no corpo
+  (`body_limit`). A requisição é recusada antes da chamada à IA.
+- **HTTP 415** indica que o cliente precisa enviar JSON.
+- **HTTP 429:** limite por IP ou diário de requisições aceitas atingido.
+- **HTTP 503 com `X-Chat-Error: capacity_limit`:** todas as vagas estão ocupadas.
+- **HTTP 503 sem esse código:** chave/modelo ausentes ou configuração local inválida. Corrija `.env`
   e reinicie a API. O health check continua disponível, mas não testa a OpenAI.
 - **HTTP 504:** timeout da IA. O frontend preserva o rascunho, sem reenvio automático.
 
@@ -192,12 +233,17 @@ separado, não por uma suposta memória global do agente.
   reiniciar ao editar apenas esse Markdown. Nunca coloque credenciais nele.
 - `agents/game_agent.py`: carrega e valida o Markdown, configura modelo e limite
   de geração. Arquivo ausente, vazio ou ilegível causa HTTP 503, sem chamada ao modelo.
-  Um agente basta; há uma ferramenta de consulta, sem handoffs ou compras automáticas.
+  `AgentCapabilities` determina ferramentas e rodadas pela mesma lista: até duas
+  consultas de catálogo, duas documentais e uma de vídeo, mais uma rodada final.
+  Ferramentas sem dependência disponível são omitidas e as instruções informam
+  suas limitações; vídeos também exigem consentimento. Não há handoffs ou compras.
 - `tools/catalog.py`: adapta a consulta para o SDK, limita resultados/chamadas e
   registra as URLs permitidas apenas durante a requisição atual.
 - `catalog/`: autentica na Twitch, resolve filtros por nome na IGDB, controla cache
   e ritmo de requisições e normaliza os resultados. Não interpreta o perfil do usuário.
 - `core/config.py`: lê e valida configurações, protegendo a representação da chave.
+- `core/usage_limits.py`: valida contexto e controla admissão por IP, concorrência
+  e cota diária antes da classificação ou geração paga.
 - `core/errors.py` e `core/logging.py`: falhas classificadas e logs do SDK sem
   mensagens brutas do provedor. Não habilite logs de depuração HTTP com dados reais.
 
@@ -211,11 +257,29 @@ são enviados à OpenAI para compor a resposta. Não envie informações sensív
 `.env` é ignorado pelo Git; nunca use
 `NEXT_PUBLIC_OPENAI_API_KEY` nem coloque uma chave em arquivos de exemplo.
 
-Sem login e sem proteção contra abuso, esta versão é para desenvolvimento local.
-CORS não autentica clientes. Antes de publicar, precisamos aprovar limites de
-requisições, proteção da API e controle de custos. Até 50 mensagens de 4.000
-caracteres ainda podem consumir muito contexto; sumarização/limite total de tokens
-serão decisões futuras, sem descarte silencioso nesta entrega.
+### Publicação atrás de um gateway HTTPS
+
+1. Mantenha o FastAPI em rede privada, acessível pelo gateway. Configure
+   `APP_ENV=production` e injete `API_GATEWAY_KEY` pelo gerenciador de segredos
+   no backend e no gateway. Use uma chave gerada com
+   `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Injete também
+   as credenciais dos provedores no backend. Reserve `NEXT_PUBLIC_API_URL` para
+   a URL pública do gateway.
+2. Sirva frontend e `/api` na mesma origem HTTPS. No gateway, autentique
+   o usuário ou aplique a política de acesso definida para o serviço antes de
+   encaminhar `/api/chat` e `/api/games`. Descarte o cabeçalho
+   `X-Internal-API-Key` recebido da internet e injete a chave do gateway na
+   requisição ao FastAPI. O modo de produção desativa Swagger, ReDoc e OpenAPI.
+   `GET /api/health` permanece disponível para sondas sem chave.
+3. Configure no gateway limites partilhados de taxa, tamanho do corpo e
+   concorrência. Encaminhe o IP validado do cliente e configure
+   `--forwarded-allow-ips` do Uvicorn com os IPs ou redes dos proxies confiáveis.
+   Use `--no-access-log` no Uvicorn e omita query strings, cabeçalhos sensíveis e
+   corpos dos logs do gateway.
+4. Antes de abrir o tráfego, confirme em homologação que uma sessão autorizada
+   usa o chat, que o acesso sem autorização é recusado e que as cotas são
+   aplicadas entre réplicas. Os contadores da aplicação são por processo e
+   reiniciam com ele. Configure cotas e alertas de custo também nos provedores.
 
 ## Testes automatizados
 
