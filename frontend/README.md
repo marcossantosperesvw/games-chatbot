@@ -84,7 +84,9 @@ a página; fechar a aba normalmente encerra a sessão de armazenamento.
 
 ## Persistência da sessão
 
-O `sessionStorage` guarda o histórico na chave `chat-jogos:session:v1`, por origem
+No [piloto com DynamoDB](../docs/aws-lambda.md#histórico-e-acesso-público), a interface recupera o histórico pelo cookie de sessão. Rascunhos ficam na memória da página.
+
+Na execução local, o `sessionStorage` guarda o histórico na chave `chat-jogos:session:v1`, por origem
 e por aba. Use o mesmo endereço ao voltar: `localhost` e `127.0.0.1` são origens
 diferentes. Não há sincronização entre dispositivos nem compartilhamento ao vivo
 entre abas. Alguns navegadores podem copiar ou restaurar uma sessão ao duplicar

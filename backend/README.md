@@ -159,8 +159,7 @@ recusar assuntos fora de jogos.
 - A mensagem atual deve aparecer somente em `message`, sem repetição no histórico.
 - Campos desconhecidos são rejeitados, inclusive dentro das mensagens anteriores.
 
-O histórico validado fornece contexto ao agente. O backend não armazena conversas:
-o frontend mantém mensagens e rascunhos no `sessionStorage` da aba. Não usamos
+O histórico validado fornece contexto ao agente. O [piloto com DynamoDB](../docs/aws-lambda.md#histórico-e-acesso-público) guarda cada par de mensagens por sessão. Na execução local, o frontend usa o `sessionStorage` da aba. Não usamos
 sessões persistentes do SDK nem IDs de conversas hospedadas na OpenAI.
 
 ### Resposta de sucesso — HTTP 200
