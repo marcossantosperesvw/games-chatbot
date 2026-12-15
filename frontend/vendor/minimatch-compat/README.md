@@ -1,6 +1,6 @@
 # Compatibilidade do lint com minimatch corrigido
 
-O override instala somente `minimatch` 11.0.1. Este diretório contém código
+O override instala somente `minimatch` 11.0.13. Este diretório contém código
 original do projeto para adaptar as chamadas dos plugins legados; não é uma
 cópia de `minimatch` 3 nem uma implementação própria de processamento de globs.
 
