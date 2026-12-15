@@ -311,6 +311,11 @@ preferências ou ignorar critérios. Aproximações exigem que o usuário aceite
 flexibilizá-los. Plataforma, estilo, orçamento, dificuldade e modo de jogo não
 formam um questionário obrigatório.
 
+O agente pode reformular buscas em silêncio e usar conhecimento geral confiável
+sobre características estáveis dos jogos. A resposta prioriza o título e a razão
+da escolha. Uma resposta como “aceito” flexibiliza apenas a preferência negociada.
+Links de loja continuam restritos aos resultados verificados na requisição.
+
 As regras e exemplos ficam em [`app/agents/game_agent.md`](app/agents/game_agent.md).
 O módulo `app/agents/game_agent.py` lê esse arquivo em UTF-8 a cada criação do
 agente e passa o texto para `Agent(instructions=...)`. Salvar o Markdown é suficiente
