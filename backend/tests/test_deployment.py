@@ -89,3 +89,67 @@ def test_browser_session_requires_password_and_rejects_tampering(pilot):
     assert client.get("/").text == "ChatQuest"
     assert client.post("/api/chat", json={}).status_code == 422
     assert client.get("/", headers={"Cookie": "__Host-chatquest=9999999999.invalid"}).status_code == 401
+
+
+def test_public_session_history(monkeypatch, tmp_path):
+    from app.services.session_history import SessionHistory
+
+    class Dynamo:
+        class exceptions:
+            class ConditionalCheckFailedException(Exception):
+                pass
+
+        def __init__(self):
+            self.items = []
+            self.reject = False
+
+        def update_item(self, **params):
+            if self.reject:
+                raise self.exceptions.ConditionalCheckFailedException
+
+        def put_item(self, Item, **kwargs):
+            self.items.append(Item)
+
+        def query(self, ExpressionAttributeValues, **kwargs):
+            owner = ExpressionAttributeValues[":session"]
+            return {"Items": [i for i in self.items if i["session_id"] == owner]}
+
+    async def reply(*args, **kwargs):
+        return AssistantMessage(content="Portal 2")
+
+    db = Dynamo()
+    monkeypatch.setattr(chat, "generate_reply", reply)
+    monkeypatch.setattr("app.deployment.open_history", lambda name: SessionHistory(db, name))
+    monkeypatch.setenv("PILOT_PASSWORD", token_hex(16))
+    monkeypatch.setenv("PUBLIC_CHAT", "true")
+    monkeypatch.setenv("OPENAI_API_KEY", "teste-local")
+    monkeypatch.setenv("OPENAI_MODEL", "modelo-teste")
+    monkeypatch.delenv("DYNAMODB_TABLE", raising=False)
+    (tmp_path / "index.html").write_text("ChatQuest")
+    with pytest.raises(RuntimeError, match="DYNAMODB_TABLE"):
+        create_pilot_app(tmp_path)
+    monkeypatch.setenv("DYNAMODB_TABLE", "test")
+    with TestClient(create_pilot_app(tmp_path), base_url="https://testserver") as client:
+        assert client.get("/api/session").status_code == 401
+        assert client.get("/").text == "ChatQuest"
+        info = client.get("/api/session").json()
+        assert info["session"] is None
+        headers = {"X-Chat-Session": info["id"]}
+        body = {"conversation_id": str(uuid4()), "message": "Jogo para dois?"}
+        assert client.post("/api/chat", json=body).status_code == 401
+        assert client.post("/api/chat", json=body, headers=headers).status_code == 200
+        assert client.get("/").status_code == 200
+        saved = client.get("/api/session").json()["session"]["conversations"][0]
+        assert [m["content"] for m in saved["messages"]] == ["Jogo para dois?", "Portal 2"]
+        assert 0 < info["remaining"] <= 28800
+        deadline = db.items[0]["expires_at"]["N"]
+        db.reject = True
+        assert client.post("/api/chat", json=body, headers=headers).status_code == 429
+        db.items[0]["expires_at"]["N"] = "1"
+        assert client.get("/api/session").json()["session"] is None
+        db.items[0]["expires_at"]["N"] = deadline
+        client.cookies.clear()
+        client.get("/")
+        other = client.get("/api/session").json()
+        assert other["id"] != info["id"] and other["session"] is None
+        assert client.post("/api/chat", json=body, headers=headers).status_code == 401

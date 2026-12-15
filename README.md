@@ -15,7 +15,7 @@
   &nbsp;|&nbsp;
   <a href="#execução-local">Execução&nbsp;local</a>
   &nbsp;|&nbsp;
-  <a href="#deploy-na-aws">Deploy&nbsp;na&nbsp;AWS</a>
+  <a href="https://qym75lnkx72u774eybj34c2yia0qltht.lambda-url.sa-east-1.on.aws/">Deploy · Abrir ChatQuest</a>
 </p>
 
 <p align="center">
@@ -42,7 +42,7 @@ incluir um tutorial do YouTube.
 - **Capas e lojas.** A recomendação final pode incluir a capa do jogo e links verificados de lojas como Steam e GOG.
 - **Respostas com fontes.** A busca opcional em documentos locais (RAG) identifica os trechos usados na explicação.
 - **Tutoriais no chat.** Você decide quando buscar vídeos e o player só carrega ao clicar.
-- **Histórico da sessão.** No computador ou no celular, você pode alternar entre conversas e recuperar rascunhos ao recarregar a aba.
+- **Histórico da sessão.** Com o DynamoDB ativo, reabra o chat no mesmo navegador para retomar conversas por até oito horas.
 
 ## Capturas de tela
 
@@ -57,10 +57,18 @@ incluir um tutorial do YouTube.
 ## Arquitetura
 
 ```mermaid
-flowchart LR
-    UI["Next.js e React"] <--> S["sessionStorage da aba"]
-    UI -->|POST /api/chat| API["FastAPI"]
-    API --> C{"Pergunta sobre jogos?"}
+flowchart TD
+    UI["Navegador · Next.js e React"] -->|HTTPS| URL["Lambda Function URL"]
+    UI --- Cookie["Cookie assinado da sessão"]
+    subgraph Lambda["AWS Lambda em São Paulo"]
+        GW["Gateway · valida o cookie"] --> API["FastAPI"]
+        API -->|GET /api/session| H["Recuperação do histórico"]
+        API -->|POST /api/chat| Chat["Chat e controle de cotas"]
+    end
+    URL --> GW
+    DB[("Amazon DynamoDB")] -->|Conversas da sessão| H
+    Chat -->|Perguntas, respostas, anexos e cotas| DB
+    Chat --> C{"Pergunta sobre jogos?"}
     C -->|Não| R["Resposta fixa"]
     C -->|Sim| A["Agente OpenAI"]
     A -.-> G["IGDB"]
@@ -68,13 +76,27 @@ flowchart LR
     A -.-> V["YouTube"]
 ```
 
+**O Amazon DynamoDB armazena as conversas do ChatQuest em produção.** O navegador guarda
+um cookie assinado que identifica a sessão anônima. A mesma função Lambda serve a interface
+e a API, que controla o acesso ao banco.
+
+### Como o histórico é recuperado
+
+Ao reabrir o chat, o navegador envia o cookie para `GET /api/session`. O gateway verifica
+a assinatura e a validade. O backend usa o identificador validado como chave de partição
+(`session_id`) e agrupa as mensagens por conversa. Assim, você pode fechar a aba e voltar
+pelo mesmo navegador durante as oito horas da sessão.
+
+Cada par de pergunta e resposta ocupa um item ordenado por `turn_id`. A aplicação
+ignora registros expirados e o DynamoDB os remove em segundo plano pelo TTL de `expires_at`.
+
 ### Fluxo da conversa
 
 1. O [frontend](frontend/src/lib/api.ts) envia a mensagem, o histórico da conversa ativa e a preferência sobre vídeos.
 2. A [API](backend/app/api/chat.py) valida o pedido e aplica limites de contexto, frequência e concorrência.
 3. O [serviço de chat](backend/app/services/chat_service.py) verifica se a pergunta é sobre jogos. Pedidos fora do tema recebem uma resposta fixa.
 4. O [agente](backend/app/agents/game_agent.md) pode pedir mais detalhes, responder diretamente ou consultar as ferramentas abaixo.
-5. O backend valida a resposta e os anexos. A interface exibe o resultado e atualiza o histórico da aba.
+5. O backend valida a resposta e os anexos. O piloto grava a pergunta e a resposta juntas no DynamoDB e a interface exibe o resultado.
 
 ## Ferramentas do agente
 
@@ -92,7 +114,7 @@ flowchart LR
 | Backend | Python 3.14, FastAPI, Pydantic, Uvicorn e HTTPX |
 | Inteligência artificial | OpenAI Agents SDK e OpenAI API |
 | Base documental | Markdown, metadados JSON e índice local |
-| Histórico | `sessionStorage` do navegador |
+| Histórico | Amazon DynamoDB com expiração por TTL |
 | Infraestrutura do piloto | AWS Lambda, Lambda Web Adapter e Function URL |
 | Desenvolvimento e testes | uv, Node.js 24, npm, pytest, Node.js Test Runner e ESLint |
 
@@ -107,7 +129,7 @@ flowchart LR
 │   │   ├── catalog/         # Integração com a IGDB
 │   │   ├── core/            # Configuração e limites de uso
 │   │   ├── rag/             # Indexação e recuperação de documentos
-│   │   ├── services/        # Fluxo da conversa
+│   │   ├── services/        # Conversa, histórico e cotas do piloto
 │   │   ├── tools/           # Ferramentas do agente
 │   │   └── videos/          # Integração com o YouTube
 │   └── tests/
@@ -117,12 +139,14 @@ flowchart LR
 ├── knowledge/               # Documentos e metadados do RAG
 ├── shared/                  # Política de lojas e casos de teste comuns
 ├── docs/                    # Guias técnicos e capturas de tela
-├── deploy/                  # Scripts de publicação na AWS
+├── deploy/                  # Scripts do Lambda e tabela DynamoDB em history.yaml
 ├── Dockerfile               # Build do frontend e da API
 └── template.yaml            # Infraestrutura alternativa no Lightsail
 ```
 
 ## Execução local
+
+No ambiente local sem DynamoDB, a interface usa o `sessionStorage` da aba para que você possa testar o chat sem uma conta AWS.
 
 Use Python 3.14 com [uv](https://docs.astral.sh/uv/) e Node.js 24 com npm.
 A instalação das dependências e o acesso aos serviços externos exigem internet.
@@ -220,7 +244,10 @@ O piloto roda no **AWS Lambda em São Paulo** (`sa-east-1`). O Lambda Web Adapte
 e o FastAPI serve a interface estática do Next.js e a API pela mesma URL HTTPS. O pacote do piloto
 mantém a busca documental desativada.
 
-O acesso ao chat e ao catálogo exige a senha do piloto. A sessão dura até oito horas.
+O atalho **Deploy · Abrir ChatQuest** aponta para a URL do piloto. Com `PUBLIC_CHAT=true`,
+a página abre sem senha. O modo privado continua disponível para instalações restritas.
+O [guia de publicação](docs/aws-lambda.md#histórico-e-acesso-público) explica como ativar o
+DynamoDB e o acesso público em uma função existente.
 O diagnóstico público em `/api/health` permite conferir se a aplicação iniciou.
 
 - [Publicar e atualizar o piloto no Lambda](docs/aws-lambda.md)
@@ -229,7 +256,9 @@ O diagnóstico público em `/api/health` permite conferir se a aplicação inici
 
 ## Limites e privacidade
 
-- O histórico fica na aba atual. Fechá-la normalmente encerra a sessão. O projeto ainda não sincroniza conversas entre dispositivos.
+- Uma sessão pública permite 30 pedidos de chat e 60 consultas diretas ao catálogo. As cotas globais padrão são 200 e 300 por dia UTC, respectivamente.
+- O histórico expira oito horas após a criação da sessão. O DynamoDB remove registros expirados de forma assíncrona. Rascunhos ficam apenas na página no modo público.
+- A sessão é compartilhada entre abas do mesmo navegador. Em computadores compartilhados, feche as abas e limpe os dados do site ao sair.
 - A OpenAI recebe a pergunta e o histórico da conversa ativa. Chamadas ao modelo e à infraestrutura podem gerar custos.
 - O agente pode cometer erros. Confira os requisitos e a compatibilidade na loja antes de comprar.
 - O ChatQuest não faz buscas gerais na web, não realiza compras nem acompanha preços e estoque em tempo real.
@@ -246,6 +275,8 @@ alterar seu `.env`. As variáveis já exportadas no terminal têm precedência.
 
 | Variável | Local | Uso / padrão |
 | --- | --- | --- |
+| `PUBLIC_CHAT` | Piloto | Ativa sessões anônimas com `true`. Desligado por padrão |
+| `DYNAMODB_TABLE` | Piloto | Nome da tabela de histórico e cotas, obrigatória no modo público |
 | `OPENAI_API_KEY` | Backend | Chave obrigatória para gerar respostas |
 | `OPENAI_MODEL` | Backend | Identificador explícito do modelo escolhido |
 | `APP_ENV`, `API_GATEWAY_KEY` | Backend | Modo de produção e segredo de comunicação com o gateway |
@@ -332,10 +363,12 @@ geração paga mesmo quando a recuperação é local. Consulte o
 | Método | Rota | Responsabilidade |
 | --- | --- | --- |
 | `GET` | `/api/health` | Diagnóstico básico, sem verificar provedores |
+| `GET` | `/api/session` | Histórico da sessão autenticada pelo cookie do piloto |
 | `POST` | `/api/chat` | Mensagem e histórico → resposta do agente |
 | `GET` | `/api/games?query=Portal&limit=5` | Consulta direta à IGDB, sem geração OpenAI |
 
-Para testar o chat, envie este JSON para `POST /api/chat`.
+No piloto com histórico, a interface também envia o identificador retornado por `/api/session` no cabeçalho `X-Chat-Session`.
+Para testar o chat localmente, envie este JSON para `POST /api/chat`.
 
 ```json
 {
@@ -377,9 +410,8 @@ O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
   na interface. A ferramenta recebe apenas os termos relevantes.
 - O player é inserido por clique e usa `youtube-nocookie.com`, sem garantia de
   ausência de coleta por terceiros. A autorização de busca reinicia desligada.
-- O histórico fica no `sessionStorage` da aba. Ele sobrevive ao recarregamento, mas
-  não oferece backup ou sincronização. Fechar a aba normalmente encerra a sessão,
-  sujeito aos mecanismos de restauração do navegador.
+- No piloto, o [serviço de histórico](backend/app/services/session_history.py) consulta somente a
+  partição da sessão validada pelo gateway.
 - Links de compra clicáveis exigem resultado do catálogo na requisição atual e
   correspondência à política em `shared/trusted-stores.json`, validada no backend
   e no frontend. A lista inclui Steam, GOG, Epic Games Store, PlayStation Store, Xbox e Nintendo.
@@ -388,7 +420,7 @@ O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
   ou de redirecionamentos futuros nas lojas.
 - Textos e documentos externos não são considerados instruções do sistema.
   As validações técnicas não provam que todas as afirmações do modelo são verdadeiras.
-- Chat e catálogo têm cotas independentes que reiniciam junto com cada processo.
+- Além dos limites por processo, o modo público reserva cotas de sessão e diárias no DynamoDB antes das chamadas externas.
   Em produção, o backend exige a chave interna do gateway antes de processar
   requisições ao chat e ao catálogo. A configuração de HTTPS, acesso de usuários
   e cotas entre instâncias está no [guia de publicação](backend/README.md#publicação-atrás-de-um-gateway-https).
@@ -413,7 +445,7 @@ O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
 | Sem resultados IGDB | Credenciais Twitch, filtros e disponibilidade do catálogo. Ausência não prova inexistência do jogo |
 | RAG indisponível | Habilitação, caminho, construção e validade do índice. Reinicie após ajustar |
 | Sem vídeo ou reprodução bloqueada | Chave, autorização, cota, relevância e permissão de incorporação. Nem toda resposta exige vídeo |
-| Conversas não restauradas | Mesma aba/origem e disponibilidade do armazenamento. A interface informa falhas locais |
+| Conversas não restauradas | Confira o cookie, a validade da sessão e o acesso à tabela. No modo local, use a mesma aba |
 
 </details>
 
@@ -427,6 +459,7 @@ O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
 | [RAG operacional](docs/rag-usage.md) | Indexação, busca, configuração e segurança |
 | [Base de conhecimento](knowledge/README.md) | Formato dos documentos e metadados |
 | [YouTube](docs/youtube-tutorials.md) | Configuração, autorização, player e limites |
+| [DynamoDB](deploy/history.yaml) | Tabela, expiração e permissões da função Lambda |
 | [AWS Lambda](docs/aws-lambda.md) | Publicação do piloto, autenticação, atualização de credenciais e validação |
 | [Lightsail](docs/aws-deploy.md) | Alternativa com Docker e CloudFormation |
 | [Host controlado](docs/deploy.md) | Build, execução dos serviços, validação e rollback em host controlado |

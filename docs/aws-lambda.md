@@ -5,7 +5,7 @@ O piloto `chatquest-pilot` usa Python 3.14, 1.024 MB de memória e timeout de
 inicia o Uvicorn em `127.0.0.1:8080`. O FastAPI serve a exportação estática do
 Next.js e a API na mesma origem. O índice RAG fica desativado neste pacote.
 
-A URL permite invocação pública. O gateway exige senha antes de servir o chat,
+A URL permite invocação pública. No modo privado, o gateway exige senha antes de servir o chat,
 o catálogo e os arquivos do frontend. O navegador mantém um cookie assinado
 `Secure`, `HttpOnly` e `SameSite=Strict` por até oito horas. A troca de
 `PILOT_PASSWORD` invalida os cookies anteriores. O login e o health check
@@ -14,10 +14,48 @@ usuário `piloto` e a mesma senha em HTTPS.
 
 **Custos e limites.** Cada chamada à URL pode consumir a franquia do Lambda,
 inclusive solicitações sem senha e arquivos estáticos. A primeira requisição
-pode ser mais lenta. Cotas de chat, catálogo, YouTube e caches são locais
+pode ser mais lenta. No modo privado, as cotas de chat, catálogo, YouTube e caches são locais
 a cada ambiente de execução. Uma nova instância começa com contadores
 próprios. Configure limites e alertas nos provedores antes de ampliar o acesso.
 Consulte os [preços do Lambda](https://aws.amazon.com/lambda/pricing/).
+
+## Histórico e acesso público
+
+Para uma função `chatquest-pilot` já publicada com o papel `chatquest-pilot-lambda`,
+execute na raiz do repositório. O build usa o backend do commit atual. Inclua as alterações
+no commit antes de gerar o ZIP. Confira o perfil e a conta de destino.
+
+```bash
+export AWS_PROFILE=chatquest AWS_REGION=sa-east-1 AWS_PAGER=""
+aws sts get-caller-identity --query Account
+bash deploy/build-lambda.sh
+bash deploy/public-chat.sh
+```
+
+O [script](../deploy/public-chat.sh) cria ou atualiza a [pilha CloudFormation](../deploy/history.yaml)
+com uma tabela sob demanda e permite apenas Query, PutItem e UpdateItem nessa tabela.
+Ele atualiza o código, preserva as variáveis da função, define `DYNAMODB_TABLE` e `PUBLIC_CHAT=true`
+e testa a página inicial e a leitura de uma sessão vazia. O runtime Python do Lambda fornece boto3.
+A chave `PILOT_PASSWORD` continua secreta e assina os cookies. O visitante não precisa digitá-la.
+
+O cookie anônimo é aleatório, assinado, Secure, HttpOnly e SameSite=Lax. Cada sessão tem
+sua própria partição `session_id`. A chave `turn_id` ordena as mensagens concluídas.
+O TTL em `expires_at` acompanha o fim da sessão de oito horas. A aplicação ignora
+itens expirados antes da [remoção assíncrona pelo DynamoDB](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html).
+A restauração pagina a consulta e recusa históricos maiores que 4 MB. Falhas de gravação
+geram um aviso na interface sem reenviar a mensagem ao modelo.
+
+As cotas por sessão são 30 pedidos de chat e 60 consultas ao catálogo. Contadores
+condicionais limitam o conjunto das instâncias a 200 e 300 pedidos por dia UTC por padrão.
+Tentativas admitidas podem consumir cota mesmo quando o provedor falha. Se a reserva
+falhar, a chamada externa é bloqueada. Limites por minuto e concorrência continuam locais.
+Trocar cookies não reinicia as cotas globais. Esses limites não cobrem todos os custos
+de tráfego, leituras, arquivos estáticos ou invocações. Configure alertas de orçamento.
+
+Teste uma conversa, feche a aba e volte no mesmo navegador. Uma janela anônima separada
+deve começar vazia. Para voltar ao modo privado, altere apenas `PUBLIC_CHAT` para `false`
+na configuração do Lambda. Os cookies públicos deixam de valer. A tabela é preservada
+ao remover a pilha e pode continuar gerando custos.
 
 ## Acessar uma função já publicada
 
@@ -34,7 +72,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST "${url}api/chat"
 ```
 
 O primeiro teste deve retornar `"status":"online"` e o segundo, HTTP 401.
-Abra a URL e informe a senha de `backend/.env.pilot`. Verifique a tela inicial,
+Abra a URL. Apenas o modo privado pede a senha de `backend/.env.pilot`. Verifique a tela inicial,
 a página de privacidade e uma pergunta sobre jogos. Essa última operação usa
 créditos da OpenAI. Para conferir a IGDB, abra `/api/games?query=Portal&limit=1`
 na mesma sessão.
@@ -84,7 +122,7 @@ configuração da função.
    `PILOT_PASSWORD=` seguida de uma senha aleatória de pelo menos 24 caracteres
    alfanuméricos ASCII. Mantenha os dois arquivos fora do Git. Restrinja a
    leitura da configuração do Lambda, que contém os segredos.
-3. Crie uma função do IAM dedicada ao Lambda. O piloto não precisa de políticas
+3. Crie uma função do IAM dedicada ao Lambda. O piloto privado sem banco não precisa de políticas
    de acesso a outros recursos da conta. Sem permissão de escrita no CloudWatch
    Logs, acompanhe as métricas do Lambda e os testes HTTP. Aguarde a propagação
    da função do IAM antes de criar o Lambda.
@@ -97,7 +135,7 @@ bash deploy/create-lambda.sh
 
 4. Após conferir a configuração, crie a URL HTTPS. As duas
    [permissões de invocação da URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html)
-   restringem a invocação pública ao caminho da URL. A aplicação controla o acesso por senha.
+   restringem a invocação pública ao caminho da URL. O gateway controla as sessões.
 
 ```bash
 aws lambda create-function-url-config --function-name chatquest-pilot --auth-type NONE
