@@ -231,12 +231,12 @@ def test_cover_requires_current_recommendation_and_keeps_only_selected_links():
     game = asyncio.run(invoke(state, query="Teste"))["games"][0]
     assert game["cover_marker"] == "[CAPA:42]"
     assert "cover_id" not in game
-    for text in ("Você prefere Teste?", f"Teste: {URL}", "Teste [CAPA:99]", "Outro [CAPA:42]"):
+    for text in ("Você prefere Teste?", f"Teste: {URL}", "Teste [Capa:99]", "Outro [CAPA:42]"):
         clean, covers = extract_covers(text, state)
-        assert "[CAPA:" not in clean and not covers
-    clean, covers = extract_covers(f"Teste\nSteam: {URL}\n[CAPA:42]\n[CAPA:42]", state)
+        assert "[capa:" not in clean.lower() and not covers
+    clean, covers = extract_covers(f"Teste\nSteam: {URL}\n[Capa:42]\n[capa : 42 ]", state)
     assert clean == f"Teste\nSteam: {URL}"
     assert [cover.model_dump() for cover in covers] == [
         {"image_id": "co1234", "title": "Teste", "store_urls": [URL]}
     ]
-    assert extract_covers("Teste [CAPA:42]", state)[1][0].store_urls == []
+    assert extract_covers("Teste [Capa:42]", state)[1][0].store_urls == []

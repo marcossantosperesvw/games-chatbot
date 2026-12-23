@@ -22,6 +22,7 @@ from app.videos.youtube import YouTubeClient
 
 
 MAX_CATALOG_CALLS = 2
+COVER_MARKER = re.compile(r"\[CAPA[ \t]*:([^\]\r\n]*)\]", re.IGNORECASE)
 
 
 @dataclass
@@ -125,9 +126,8 @@ async def search_games(
 
 def extract_covers(content: str, context: CatalogContext) -> tuple[str, list[GameCover]]:
     """Apenas marcadores de jogos recomendados e consultados nesta resposta."""
-    pattern = r"\[CAPA:([^\]\n]*)\]"
-    ids = dict.fromkeys(re.findall(pattern, content))
-    cleaned = re.sub(pattern, "", content).strip()
+    ids = dict.fromkeys(identifier.strip(" \t") for identifier in COVER_MARKER.findall(content))
+    cleaned = COVER_MARKER.sub("", content).strip()
     if not cleaned:
         raise AIProviderError()
     selected = {link.url for link in selected_store_links(cleaned, context)}

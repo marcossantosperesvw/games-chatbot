@@ -241,16 +241,8 @@ svg { flex: none; }
   gap: 1.25rem;
   padding: 1.25rem;
 }
-.game-card.recommendation {
-  grid-template-columns: clamp(5rem, 26%, 8.25rem) minmax(0, 1fr);
-  gap: clamp(.75rem, 3vw, 1.5rem);
-  padding: clamp(.75rem, 2vw, 1rem);
-}
-.recommendation img { width: 100%; height: auto; border-radius: .55rem; }
-.game-card.recommendation > div { border: 0; padding: 0; }
-.recommendation > div:only-child { grid-column: 1 / -1; }
-.game-card.recommendation h3 { font-size: clamp(1.1rem, 4vw, 1.55rem); }
-.recommendation small { color: var(--muted); }
+.game-cover { width: 100%; height: auto; border-radius: .55rem; }
+.game-card small { color: var(--muted); }
 .store-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .store-actions:not(:empty) { margin-top: .75rem; }
 .game-card .store-actions a { margin: 0; max-width: 100%; text-align: center; }
@@ -272,7 +264,6 @@ svg { flex: none; }
   font-weight: 650;
   text-decoration: none;
 }
-.game-card a { margin-top: .875rem; }
 .game-card a:hover, .send:enabled:hover, .load-player:hover { background: #acffe8; }
 .tutorial { border-color: #445572; background: var(--panel); }
 .load-player { margin: .5rem 1rem; max-width: calc(100% - 2rem); }

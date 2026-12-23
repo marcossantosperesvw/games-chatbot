@@ -2,21 +2,32 @@ import type { GameCover, StoreLink } from "../types/chat.ts";
 import { splitStoreLinks, trustedStore } from "./store-links.ts";
 
 type Segment =
-  | { kind: "text"; parts: ReturnType<typeof splitStoreLinks> }
+  | { kind: "text"; text: string }
   | { kind: "store"; url: string; store: string; title?: string; description?: string };
 
-// Só destacar títulos no formato "Jogo — descrição" seguido por um link
-// isolado. URLs no meio de frases continuam no texto, com a pontuação original.
+// Só extrair título e descrição quando o link ocupa uma linha própria.
 const recommendation = /(?:^|\n)([^\n]{1,80}?)[ \t]+[—–-][ \t]+([^\n]+)\n$/u;
 
 export function recommendationSegments(content: string, links?: StoreLink[]): Segment[] {
   const segments: Segment[] = [];
+  const shown = new Set<string>();
   let offset = 0;
   let start = 0;
 
   function appendText(end: number) {
-    const text = content.slice(start, end).trim();
-    if (text) segments.push({ kind: "text", parts: splitStoreLinks(text, links) });
+    const cards: Segment[] = [];
+    const text = splitStoreLinks(content.slice(start, end), links).map(part => {
+      if (!part.href) return part.text;
+      const store = trustedStore(part.href);
+      if (!store) return part.text;
+      if (!shown.has(part.href)) {
+        cards.push({ kind: "store", url: part.href, store });
+        shown.add(part.href);
+      }
+      return store;
+    }).join("").trim();
+    if (text) segments.push({ kind: "text", text });
+    segments.push(...cards);
   }
 
   for (const { text, href } of splitStoreLinks(content, links)) {
@@ -34,10 +45,15 @@ export function recommendationSegments(content: string, links?: StoreLink[]): Se
     const candidate = recommendation.exec(content.slice(start, lineStart));
     const match = candidate && !/https?:\/\//i.test(candidate[0]) ? candidate : null;
     appendText(match ? start + match.index : lineStart);
-    segments.push({
-      kind: "store", url: href, store,
-      title: match?.[1].trim(), description: match?.[2].trim(),
-    });
+    if (!shown.has(href)) {
+      segments.push({
+        kind: "store", url: href, store,
+        title: match?.[1].trim(), description: match?.[2].trim(),
+      });
+      shown.add(href);
+    } else if (match) {
+      segments.push({ kind: "text", text: match[0].trim() });
+    }
     start = offset;
   }
   appendText(content.length);
@@ -61,7 +77,8 @@ export function validCovers(input: unknown): GameCover[] {
 type CoverSegment = { kind: "cover"; cover: GameCover; links: StoreLink[] };
 
 export function replySegments(content: string, links?: StoreLink[], covers?: GameCover[]): (Segment | CoverSegment)[] {
-  const segments = recommendationSegments(content, links);
+  // Mensagens antigas podem ter sido salvas antes da extração do marcador.
+  const segments = recommendationSegments(content.replace(/\[CAPA[ \t]*:[^\]\r\n]*\]/gi, ""), links);
   const cards: CoverSegment[] = validCovers(covers).map(cover => ({ kind: "cover", cover, links: [] }));
   if (!cards.length) return segments;
 
@@ -77,7 +94,7 @@ export function replySegments(content: string, links?: StoreLink[], covers?: Gam
       continue;
     }
     if (segment.description) {
-      result.push({ kind: "text", parts: [{ text: segment.description }] });
+      result.push({ kind: "text", text: segment.description });
     }
     if (!card.links.length) result.push(card);
     card.links.push({ url: segment.url, store: segment.store });
