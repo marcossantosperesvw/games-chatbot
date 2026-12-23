@@ -3,7 +3,8 @@
 O piloto `chatquest-pilot` usa Python 3.14, 1.024 MB de memória e timeout de
 35 segundos em São Paulo (`sa-east-1`). O [AWS Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter)
 inicia o Uvicorn em `127.0.0.1:8080`. O FastAPI serve a exportação estática do
-Next.js e a API na mesma origem. O índice RAG fica desativado neste pacote.
+Next.js e a API na mesma origem. O pacote inclui um índice RAG lexical (BM25)
+gerado a partir de `knowledge/`, sem chamadas à API de embeddings.
 
 A URL permite invocação pública. No modo privado, o gateway exige senha antes de servir o chat,
 o catálogo e os arquivos do frontend. O navegador mantém um cookie assinado
@@ -34,8 +35,9 @@ bash deploy/public-chat.sh
 
 O [script](../deploy/public-chat.sh) cria ou atualiza a [pilha CloudFormation](../deploy/history.yaml)
 com uma tabela sob demanda e permite apenas Query, PutItem e UpdateItem nessa tabela.
-Ele atualiza o código, preserva as variáveis da função, define `DYNAMODB_TABLE` e `PUBLIC_CHAT=true`
-e testa a página inicial e a leitura de uma sessão vazia. O runtime Python do Lambda fornece boto3.
+Ele atualiza o código, configura `DYNAMODB_TABLE`, ativa `PUBLIC_CHAT` e `RAG_ENABLED`
+e testa a página inicial e a leitura de uma sessão vazia. As demais variáveis da
+função são preservadas. O runtime Python do Lambda fornece boto3.
 A chave `PILOT_PASSWORD` continua secreta e assina os cookies. O visitante não precisa digitá-la.
 
 O cookie anônimo é aleatório, assinado, Secure, HttpOnly e SameSite=Lax. Cada sessão tem
@@ -96,8 +98,9 @@ uma resposta real após a troca.
 
 Use Linux, Node.js 24, npm, Python 3.14, uv, zip e unzip. Execute
 `uv sync --directory backend --locked` para preparar o ambiente local.
-O script empacota o backend e a política de lojas da revisão `HEAD`, instala
-as dependências de produção com hashes e gera o frontend do diretório atual.
+O script empacota o backend e a política de lojas da revisão `HEAD`, gera o
+índice RAG da base documental dessa mesma revisão, instala as dependências de
+produção com hashes e gera o frontend do diretório atual.
 Use uma árvore limpa. Guarde o ZIP da versão anterior antes de gerar o novo.
 
 ```bash
@@ -111,6 +114,12 @@ openssl dgst -sha256 -binary dist/chatquest-lambda.zip | openssl base64
 Compare os hashes e repita os testes de acesso. Para reverter o código,
 publique o ZIP anterior com o mesmo comando. Essa atualização conserva a
 configuração da função.
+
+Para uma instalação pública que ainda esteja com o RAG desativado, execute
+`bash deploy/public-chat.sh --resume` após atualizar o código. O script verifica
+o ZIP em execução e ativa a leitura do índice empacotado. Para testar a base
+documental, abra o chat e pergunte como resolver um conflito de saves no Steam
+Cloud, pedindo uma fonte da base.
 
 ## Primeiro deploy em outra conta
 

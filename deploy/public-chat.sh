@@ -7,7 +7,7 @@ export AWS_REGION=sa-east-1 AWS_PAGER=""
 fn=chatquest-pilot
 stack=chatquest-history
 zip=dist/chatquest-lambda.zip
-unzip -tq "$zip" backend/app/services/session_history.py
+unzip -tq "$zip" backend/app/services/session_history.py backend/.data/rag-index.json
 umask 077
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -44,7 +44,8 @@ digest = base64.b64encode(hashlib.sha256(Path(sys.argv[3]).read_bytes()).digest(
 if cfg.get('CodeSha256') != digest:
     sys.exit("O código do Lambda difere do ZIP local. Configuração preservada.")
 env = cfg['Environment']['Variables']
-env.update(PUBLIC_CHAT='true', DYNAMODB_TABLE=sys.argv[2])
+env.update(PUBLIC_CHAT='true', DYNAMODB_TABLE=sys.argv[2],
+           RAG_ENABLED='true', RAG_INDEX_PATH='.data/rag-index.json')
 (path/'env.json').write_text(json.dumps({'Variables':env}))
 PY
 aws lambda update-function-configuration --function-name "$fn" --revision-id "$revision" \

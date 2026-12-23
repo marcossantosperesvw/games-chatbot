@@ -14,7 +14,12 @@ uv export --directory backend --locked --no-dev --no-emit-project --no-header \
 uv pip install --target "$stage/packages" --python-version 3.14 \
   --python-platform x86_64-manylinux_2_34 --only-binary :all: --require-hashes \
   --requirements "$stage/requirements.txt"
-git archive HEAD backend/app shared/trusted-stores.json | tar -xf - -C "$stage"
+git archive HEAD backend/app shared/trusted-stores.json knowledge | tar -xf - -C "$stage"
+(
+  cd "$stage/backend"
+  PYTHONPATH="$stage/packages" uv run --no-project --python 3.14 python -m app.rag.cli build \
+    --input "$stage/knowledge" --output .data/rag-index.json --mode lexical
+)
 install -m 755 deploy/run.sh "$stage/run.sh"
 mkdir "$stage/frontend"
 cp -R frontend/out "$stage/frontend/"
@@ -25,4 +30,5 @@ target=$PWD/dist/chatquest-lambda.zip
   mv chatquest.zip "$target"
 )
 unzip -tq "$target"
+unzip -tq "$target" backend/.data/rag-index.json
 sha256sum "$target"

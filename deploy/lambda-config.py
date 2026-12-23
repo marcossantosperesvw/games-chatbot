@@ -23,7 +23,7 @@ variables = {
     "AWS_LWA_READINESS_CHECK_PATH": "/api/health",
     "AWS_LWA_READINESS_CHECK_HEALTHY_STATUS": "200",
     "PILOT_PASSWORD": password,
-    "RAG_ENABLED": "false",
+    "RAG_ENABLED": "true",
 }
 for name in ("DYNAMODB_TABLE", "PUBLIC_CHAT", "OPENAI_API_KEY", "OPENAI_MODEL", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET", "YOUTUBE_API_KEY"):
     if settings.get(name):

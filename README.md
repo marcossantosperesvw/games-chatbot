@@ -71,7 +71,7 @@ flowchart LR
     A --> O["OpenAI API"]
     A --> G["IGDB · jogos, capas e lojas"]
     A --> V["YouTube Data API · tutoriais"]
-    A -.-> K["RAG opcional · documentos e índice local"]
+    A --> K["RAG · documentos e índice BM25"]
 ```
 
 **O Amazon DynamoDB armazena as conversas do ChatQuest em produção.** O navegador guarda
