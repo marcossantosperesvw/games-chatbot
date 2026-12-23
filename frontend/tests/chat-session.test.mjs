@@ -150,26 +150,31 @@ test("duas conversas enviam em paralelo sem randomUUID e recebem respostas fora 
 test("restaura a capa da recomendação e preserva a loja se a imagem falhar", async (t) => {
   const id = "550e8400-e29b-41d4-a716-446655440000";
   const url = "https://store.steampowered.com/app/620";
+  const gog = "https://www.gog.com/game/exemplo";
   const now = new Date().toISOString();
   const document = await mountChat(t, (window) => {
     window.sessionStorage.setItem("chat-jogos:session:v1", JSON.stringify({
       version: 1, activeConversationId: id, conversations: [{
         id, title: "Teste", draft: "", createdAt: now, updatedAt: now,
         messages: [{
-          id, role: "assistant", content: "Portal 2\nSteam: " + url,
-          store_links: [{ store: "Steam", url }],
+          id, role: "assistant", content: `Confira Portal 2 na página ${url}, disponível para PC.\nGOG: ${gog}`,
+          store_links: [{ store: "Steam", url }, { store: "GOG", url: gog }],
           covers: [{ title: "Portal 2", image_id: "co123", store_urls: [url] },
             { title: "Inválida", image_id: "../other", store_urls: [] }],
         }],
       }],
     }));
   });
-  const images = document.querySelectorAll(".recommendation img");
+  const images = document.querySelectorAll(".game-card img");
   assert.equal(images.length, 1);
   assert.equal(images[0].src, "https://images.igdb.com/igdb/image/upload/t_cover_big/co123.jpg");
+  assert.ok(document.querySelector(`a[href="${gog}"]`).closest(".game-card").querySelector(".orbit"));
+  const steamCard = images[0].closest(".game-card");
   await act(async () => images[0].dispatchEvent(new window.Event("error")));
-  assert.equal(document.querySelectorAll(".recommendation img").length, 0);
-  assert.equal(document.querySelector(".recommendation a").href, url);
+  assert.equal(steamCard.querySelector("img"), null);
+  assert.ok(steamCard.querySelector(".orbit"));
+  assert.equal(steamCard.querySelector("a").href, url);
+  assert.equal(document.querySelectorAll(".assistant > p a").length, 0);
 });
 
 test("piloto recupera conversas do servidor sem importar dados de outra sessão local", async (t) => {

@@ -1,17 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { recommendationSegments } from "../src/lib/recommendations.ts";
+import { recommendationSegments, replySegments } from "../src/lib/recommendations.ts";
 
 const steam = { store: "Steam", url: "https://store.steampowered.com/app/620/Portal_2/" };
 const gog = { store: "GOG", url: "https://www.gog.com/game/exemplo" };
 
+test("oculta marcadores antigos e preserva os links e as capas recebidas", () => {
+  const cover = { title: "Portal 2", image_id: "co123", store_urls: [steam.url] };
+  assert.deepEqual(replySegments(`Portal 2.\n${steam.url}\n[Capa:42]`, [steam], [cover]), [
+    { kind: "text", text: "Portal 2." },
+    { kind: "cover", cover, links: [steam] },
+  ]);
+  assert.deepEqual(replySegments("Eu sugeriria Valorant.\n\n[capa : 126459 ]"), [
+    { kind: "text", text: "Eu sugeriria Valorant." },
+  ]);
+});
+
 test("separa recomendações com links aprovados sem misturar os títulos", () => {
   const reply = `Duas opções:\n\nPortal 2 — Resolva enigmas.\nSteam: ${steam.url}\n\nExemplo - Explore.\n${gog.url}\nFim.`;
   assert.deepEqual(recommendationSegments(reply, [steam, gog]), [
-    { kind: "text", parts: [{ text: "Duas opções:" }] },
+    { kind: "text", text: "Duas opções:" },
     { kind: "store", ...steam, title: "Portal 2", description: "Resolva enigmas." },
     { kind: "store", ...gog, title: "Exemplo", description: "Explore." },
-    { kind: "text", parts: [{ text: "Fim." }] },
+    { kind: "text", text: "Fim." },
   ]);
 });
 
@@ -22,12 +33,12 @@ test("um link isolado não inventa título ou descrição a partir da URL", () =
   assert.equal(segment.description, undefined);
 });
 
-test("mantém links e pontuação no meio de frases", () => {
+test("move links no meio de frases para cartões e preserva a pontuação", () => {
   const reply = `Veja ${steam.url}, depois continue aqui.`;
-  const [segment] = recommendationSegments(reply, [steam]);
-  assert.equal(segment.kind, "text");
-  assert.equal(segment.parts.map(part => part.text).join(""), reply);
-  assert.equal(segment.parts.find(part => part.href).href, steam.url);
+  assert.deepEqual(recommendationSegments(reply, [steam]), [
+    { kind: "text", text: "Veja Steam, depois continue aqui." },
+    { kind: "store", ...steam },
+  ]);
 });
 
 test("destinos não autorizados, omitidos ou adulterados ficam como texto", () => {
@@ -37,13 +48,17 @@ test("destinos não autorizados, omitidos ou adulterados ficam como texto", () =
     const segments = recommendationSegments(reply, links);
     assert.equal(segments.length, 1);
     assert.equal(segments[0].kind, "text");
-    assert.ok(segments[0].parts.every(part => !part.href));
+    assert.equal(segments[0].text, reply);
   }
 });
 
-test("mantém clicável um link no texto antes de outro link isolado", () => {
-  const [intro, card] = recommendationSegments(`Jogo — Confira em ${steam.url}\n${gog.url}`, [steam, gog]);
-  assert.equal(intro.parts.find(part => part.href).href, steam.url);
+test("cria cartões distintos para links no texto e em linha própria, sem duplicatas", () => {
+  const [intro, inlineCard, card, ...rest] = recommendationSegments(
+    `Jogo — Confira em ${steam.url}\n${gog.url}\n${steam.url}`, [steam, gog],
+  );
+  assert.equal(intro.text, "Jogo — Confira em Steam");
+  assert.equal(inlineCard.url, steam.url);
   assert.equal(card.url, gog.url);
   assert.equal(card.title, undefined);
+  assert.deepEqual(rest, []);
 });
