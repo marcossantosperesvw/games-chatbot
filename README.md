@@ -57,23 +57,21 @@ incluir um tutorial do YouTube.
 ## Arquitetura
 
 ```mermaid
-flowchart TD
-    UI["Navegador · Next.js e React"] -->|HTTPS| URL["Lambda Function URL"]
-    UI --- Cookie["Cookie assinado da sessão"]
+flowchart LR
+    U["Usuário no navegador"] -->|HTTPS| URL["Lambda Function URL"]
+
     subgraph Lambda["AWS Lambda em São Paulo"]
-        GW["Gateway · valida o cookie"] --> API["FastAPI"]
-        API -->|GET /api/session| H["Recuperação do histórico"]
-        API -->|POST /api/chat| Chat["Chat e controle de cotas"]
+        GW["Gateway de sessão"] --> API["API · FastAPI e Uvicorn"]
+        API --> FE["Frontend estático · Next.js e React"]
+        API --> A["Agente de jogos · OpenAI Agents SDK"]
     end
+
     URL --> GW
-    DB[("Amazon DynamoDB")] -->|Conversas da sessão| H
-    Chat -->|Perguntas, respostas, anexos e cotas| DB
-    Chat --> C{"Pergunta sobre jogos?"}
-    C -->|Não| R["Resposta fixa"]
-    C -->|Sim| A["Agente OpenAI"]
-    A -.-> G["IGDB"]
-    A -.-> K["Documentos locais"]
-    A -.-> V["YouTube"]
+    API --> D[("Amazon DynamoDB · conversas e cotas")]
+    A --> O["OpenAI API"]
+    A --> G["IGDB · jogos, capas e lojas"]
+    A --> V["YouTube Data API · tutoriais"]
+    A -.-> K["RAG opcional · documentos e índice local"]
 ```
 
 **O Amazon DynamoDB armazena as conversas do ChatQuest em produção.** O navegador guarda
