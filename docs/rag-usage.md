@@ -10,8 +10,12 @@ O índice é local. Há dois modos:
 
 - **Lexical:** ranking BM25 simples, sem dependências adicionais, embeddings ou
   cobrança na indexação/busca. Termos precisam coincidir; não entende sinônimos,
-  flexões ou relações semânticas automaticamente. Normaliza acentos/caixa e ignora
-  algumas palavras comuns. É uma baseline educacional, não um motor de busca completo.
+  flexões ou relações semânticas automaticamente. Normaliza acentos e caixa e ignora
+  algumas palavras comuns. Termos já exigidos pelos filtros não ganham pontos como
+  evidência da dúvida. Para buscas gerais, cada trecho precisa alcançar 30% do melhor
+  BM25 bruto da consulta, além do limiar absoluto. Isso reduz trechos de outros
+  assuntos que só têm palavras em comum. Se uma pergunta comparar dois tópicos e
+  faltar evidência de um deles, o agente pode fazer uma segunda consulta focada.
 - **Semântico:** embeddings gerados pela OpenAI e comparação local por cosseno.
   Documentos e perguntas são enviados à API de embeddings; portanto NÃO é offline
   nem tem garantia de retenção zero. Indexação exige `--allow-paid` e modelo explícito.
@@ -180,9 +184,11 @@ recusa sobrescrever um índice sem `--force` antes de gerar novos embeddings.
 - Plataforma e versão, quando informadas, exigem correspondência nos metadados.
   Valores desconhecidos não confirmam requisitos. Não há aliases automáticos
   de PS5/PlayStation 5 ou busca aproximada de nomes; padronize o corpus e os testes.
-- Até três trechos por consulta e duas consultas RAG por mensagem. Até duas
-  consultas IGDB continuam separadas. Com índice ativo, o SDK permite até cinco
-  rodadas totais do modelo; sem ele, mantém três. O timeout total continua até 25s.
+- Até três trechos por consulta, em ordem de relevância, e duas consultas RAG por
+  mensagem. O agente recebe texto, marcador e metadados da fonte. O score fica
+  disponível no CLI para inspeção. As cotas da IGDB e do YouTube são separadas.
+  O SDK reserva uma rodada para a resposta final e soma os limites de consultas
+  das ferramentas disponíveis. O timeout total continua até 25s.
 - O índice admite até 5.000 trechos, 2.000 caracteres por trecho e 50 MB no arquivo.
   Limites de ingestão: 1 MB por Markdown e 100 KB por JSON. São limites do MVP,
   não números validados por teste de carga ou garantias de capacidade.
@@ -199,10 +205,33 @@ recusa sobrescrever um índice sem `--force` antes de gerar novos embeddings.
 
 Se o índice estiver ausente, corrompido, com versão incompatível, com dados sintéticos
 bloqueados ou com configuração inválida, o RAG fica indisponível e registra aviso
-seguro. A API e a IGDB continuam operando; o modelo recebe `unavailable` ao tentar
-consultar a base. `/api/health` não testa a qualidade da base nem o provedor.
+seguro. A API e a IGDB continuam operando, e o modelo recebe apenas as ferramentas
+disponíveis. `/api/health` não testa a qualidade da base nem o provedor.
 
 ## Avaliação e próximos passos
+
+Na raiz do projeto, com as dependências do backend instaladas, rode o benchmark
+lexical para comparar a mesma base e os mesmos 27 casos com a versão anterior.
+
+```bash
+PYTHONPATH=backend backend/.venv/bin/python backend/evals/knowledge_benchmark.py
+
+baseline_dir="$(mktemp -d)"
+git archive bde2945 backend/app knowledge shared | tar -x -C "$baseline_dir"
+PYTHONPATH="$baseline_dir/backend" backend/.venv/bin/python backend/evals/knowledge_benchmark.py \
+  --corpus "$baseline_dir/knowledge"
+```
+
+| Versão | Casos atendidos | Trechos entregues | Saída das ferramentas (bytes UTF-8) |
+| --- | ---: | ---: | ---: |
+| Baseline `bde2945` | 23/27 | 56 | 106.689 |
+| Com os ajustes | 27/27 | 28 | 51.131 |
+
+A execução na baseline termina com código 1 por causa dos quatro casos que
+recuperam trechos sem evidência sobre reembolso, perfil da Steam, resistência
+à água do Steam Deck e autonomia do DualSense. Os quatro casos de comparação
+mantiveram as duas fontes esperadas. A medida de bytes descreve o volume de
+texto enviado pela ferramenta. Cada modelo tem sua própria contagem de tokens.
 
 Comece medindo se o trecho certo aparece nas primeiras posições e se perguntas
 sem resposta retornam vazio. Compare lexical e semântico no mesmo conjunto de

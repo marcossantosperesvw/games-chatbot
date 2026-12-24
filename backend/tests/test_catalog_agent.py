@@ -107,6 +107,19 @@ def test_empty_result_is_not_a_provider_failure():
     assert not state.allowed_urls
 
 
+def test_title_match_precedes_other_candidates_and_missing_details_stay_absent():
+    data = result()
+    data.games.insert(0, CatalogGame(id=41, name="Teste II"))
+    state = CatalogContext(SimpleNamespace(search=AsyncMock(return_value=data)))
+    body = asyncio.run(invoke(state, query="tEsTe"))
+    assert body["filters"] == {"query": "tEsTe"}
+    assert [game["id"] for game in body["games"]] == [42, 41]
+    sequel = body["games"][1]
+    assert sequel["platforms"] == sequel["store_links"] == []
+    assert "summary" not in sequel and "source_url" not in sequel
+    assert state.allowed_urls == {URL, SOURCE}
+
+
 def test_empty_or_invalid_preferences_do_not_query_catalog():
     catalog, calls = fake_catalog()
     for arguments in ({}, {"platform": "  "}, {"query": "a" * 121}):

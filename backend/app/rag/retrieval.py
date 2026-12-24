@@ -17,6 +17,9 @@ from app.rag.schemas import KnowledgeChunk, Text
 STOPWORDS = set("a ao aos as com como da das de do dos e em entre eu meu minha no nos na nas o os ou para por qual que se sem sua um uma voce jogo game".split())
 
 
+GENERAL_LEXICAL_SCORE_FRACTION = 0.30
+
+
 def normalize(text: str) -> str:
     return " ".join("".join(char for char in unicodedata.normalize("NFKD", text.casefold())
                             if not unicodedata.combining(char)).split())
@@ -54,6 +57,7 @@ class KnowledgeStore:
             raise RagError("Limiar de recuperação inválido.")
         self.index = index
         self.min_score = min_score
+        self.has_game_documents = any(p.chunk.metadata.scope == "game" for p in index.passages)
         # Não adicionar jogo/título a todos os tokens: isso pode produzir matches
         # só pelo nome mesmo quando o trecho não contém a informação procurada.
         self._terms = [Counter(tokens(p.chunk.text)) for p in index.passages]
@@ -87,18 +91,30 @@ class KnowledgeStore:
             vector = (await embed_texts(client, self.index.embedding_model, [params.query]))[0]
             scores = [(position, cosine(vector, self.index.passages[position].vector)) for position in indices]
         else:
-            query_terms = set(tokens(params.query)) - set(tokens(params.game or ""))
+            # Um termo já exigido pelos metadados não indica que o trecho aborda a dúvida.
+            filters = " ".join(filter(None, (
+                params.game, params.product, params.platform, params.game_version,
+            )))
+            query_terms = sorted(set(tokens(params.query)) - set(tokens(filters)))
+            if not query_terms:
+                return []
+            weights = {
+                term: math.log(1 + (len(self._terms) - self._df[term] + 0.5) / (self._df[term] + 0.5))
+                for term in query_terms if term in self._df
+            }
             for position in indices:
                 score = 0.0
-                for term in query_terms:
+                length_penalty = 1.5 * (0.25 + 0.75 * self._lengths[position] / self._average)
+                for term, idf in weights.items():
                     frequency = self._terms[position][term]
-                    if not frequency:
-                        continue
-                    idf = math.log(1 + (len(self._terms) - self._df[term] + 0.5) / (self._df[term] + 0.5))
-                    denominator = frequency + 1.5 * (0.25 + 0.75 * self._lengths[position] / self._average)
-                    score += idf * frequency * 2.5 / denominator
-                # Mapeamento monotônico para [0,1); não é probabilidade de verdade.
-                scores.append((position, score / (1 + score)))
+                    score += idf * frequency * 2.5 / (frequency + length_penalty)
+                scores.append((position, score))
+            # Na base geral, tópicos diferentes compartilham termos como "PC" e "save".
+            # Aplicar o corte antes da normalização, que comprime diferenças no ranking.
+            floor = 0.0
+            if params.game is None:
+                floor = max(score for _, score in scores) * GENERAL_LEXICAL_SCORE_FRACTION
+            scores = [(position, score / (1 + score)) for position, score in scores if score >= floor]
         ranked = sorted(scores, key=lambda pair: (-pair[1], self.index.passages[pair[0]].chunk.chunk_id))
         return [SearchHit(chunk=self.index.passages[position].chunk, score=score)
                 for position, score in ranked[:3] if score > 0 and score >= self.min_score]

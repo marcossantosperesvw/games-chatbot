@@ -88,7 +88,10 @@ Os testes automatizados usam dados sintéticos e não comprovam o acesso da sua 
 - `limit`: inteiro de 1 a 10; padrão 5. Parâmetros desconhecidos são rejeitados.
 - `games`: cada item tem `id`, `name`, `summary`, `platforms`, `genres`, `game_modes`,
   `release_date`, `source_url` e `store_links`.
-- Campos opcionais não disponíveis são representados por `null` ou listas vazias.
+- Campos opcionais ausentes ou inválidos são representados por `null` ou listas
+  vazias. Quando uma resposta inclui registros identificáveis, a pesquisa mantém
+  esses jogos e descarta os itens sem título ou ID válido. Um lote não vazio sem
+  registros identificáveis gera erro de provedor.
 - `store_links`: lista de pares `store`/`url`; não contém preços ou disponibilidade.
 
 Os links vêm de `websites.url` da IGDB e passam por uma lista de domínios de lojas
@@ -126,6 +129,11 @@ vida da aplicação e fechado ao encerrar o backend.
 
 As descrições podem estar em outro idioma. O agente pode explicá-las em português
 sem alterar a origem dos dados.
+Na ferramenta do agente, a correspondência exata de título aparece primeiro.
+Os demais candidatos conservam a ordem da IGDB, o que ajuda a distinguir
+edições, continuações e DLCs. O JSON da ferramenta omite campos nulos e usa
+espaçamento compacto. Campos vazios continuam sendo desconhecidos. Uma modalidade
+ausente, por exemplo, deixa em aberto se o jogo oferece cooperativo online.
 
 ## Erros e testes
 

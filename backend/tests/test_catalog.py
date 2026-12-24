@@ -256,6 +256,25 @@ def test_empty_results_are_a_valid_success(client, monkeypatch):
     assert response.json()["games"] == []
 
 
+def test_partial_provider_results_preserve_identifiable_games(client, monkeypatch):
+    http, _ = client
+    url = "https://store.steampowered.com/app/42/"
+    payload = [
+        {"id": 41},
+        {"id": 42, "name": "Test", "summary": 123, "platforms": [None, {}, {"name": " PC "}, {"name": "PC"}],
+         "game_modes": "Co-operative", "websites": [None, {"url": url}]},
+    ]
+    handler, _ = handler_for(games=payload)
+    monkeypatch.setattr(app.state.catalog._http, "_transport", httpx.MockTransport(handler))
+    response = http.get("/api/games", params={"query": "Test"})
+    assert response.status_code == 200
+    assert response.json()["games"] == [{
+        "id": 42, "name": "Test", "summary": None, "platforms": ["PC"], "genres": [],
+        "game_modes": [], "release_date": None, "source_url": None,
+        "store_links": [{"store": "Steam", "url": url}],
+    }]
+
+
 def test_partial_metadata_does_not_invent_data():
     game = catalog.normalize_game({"id": 42, "name": "Test"})
     assert game.summary is game.release_date is game.source_url is None

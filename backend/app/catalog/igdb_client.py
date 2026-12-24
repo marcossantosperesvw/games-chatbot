@@ -10,10 +10,11 @@ from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 import httpx
+from pydantic import ValidationError
 
 from app.catalog.config import IGDBSettings, get_igdb_settings
 from app.catalog.errors import (
-    CatalogFilterError, CatalogProviderError, CatalogRateLimitError, CatalogTimeoutError,
+    CatalogConfigurationError, CatalogFilterError, CatalogProviderError, CatalogRateLimitError, CatalogTimeoutError,
 )
 from app.catalog.schemas import (
     CatalogDiscoveryQuery, CatalogGame, CatalogQuery, CatalogSearchResult, StoreLink,
@@ -55,11 +56,13 @@ def safe_url(value: object) -> str | None:
         return None
 
 
-def store_links(websites: list[dict] | None) -> list[StoreLink]:
+def store_links(websites: object) -> list[StoreLink]:
+    if not isinstance(websites, list):
+        return []
     links = []
     seen = set()
-    for website in websites or []:
-        url = safe_url(website.get("url"))
+    for website in websites:
+        url = safe_url(website.get("url")) if isinstance(website, dict) else None
         if url is None or url in seen:
             continue
         store = trusted_store(url)
@@ -69,8 +72,15 @@ def store_links(websites: list[dict] | None) -> list[StoreLink]:
     return links
 
 
-def names(items: list[dict] | None) -> list[str]:
-    return list(dict.fromkeys(item["name"].strip() for item in items or []))
+def names(items: object) -> list[str]:
+    if not isinstance(items, list):
+        return []
+    values = {}
+    for item in items:
+        name = item.get("name") if isinstance(item, dict) else None
+        if isinstance(name, str) and name.strip():
+            values[name.strip()] = None
+    return list(values)
 
 
 def normalize_game(item: dict) -> CatalogGame:
@@ -88,9 +98,11 @@ def normalize_game(item: dict) -> CatalogGame:
     image_id = cover.get("image_id") if isinstance(cover, dict) else None
     if not isinstance(image_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", image_id):
         image_id = None
+    summary = item.get("summary")
+    summary = (summary.strip() or None) if isinstance(summary, str) else None
     return CatalogGame(
         cover_id=image_id,
-        id=item["id"], name=item["name"], summary=item.get("summary"),
+        id=item["id"], name=item["name"], summary=summary,
         platforms=names(item.get("platforms")), genres=names(item.get("genres")),
         game_modes=names(item.get("game_modes")), release_date=release_date,
         source_url=source_url, store_links=store_links(item.get("websites")),
@@ -110,6 +122,17 @@ class IGDBClient:
         self._lock = asyncio.Lock()
         self._cache: OrderedDict[tuple, tuple[float, CatalogSearchResult]] = OrderedDict()
         self._filter_cache: OrderedDict[tuple[str, str], tuple[float, int]] = OrderedDict()
+
+    @property
+    def configured(self) -> bool:
+        """Checagem local para não oferecer ao agente uma consulta inviável."""
+        if self._settings is not None:
+            return True
+        try:
+            get_igdb_settings()
+        except CatalogConfigurationError:
+            return False
+        return True
 
     def _check_response(self, response: httpx.Response) -> None:
         if response.status_code == 429:
@@ -265,9 +288,19 @@ class IGDBClient:
                         # não equivale a relevância pessoal nem a uma nota de qualidade.
                         query += " sort total_rating_count desc;"
                     payload = await self._fetch(GAMES_URL, query)
+                    games = []
+                    for item in payload[:params.limit]:
+                        if not isinstance(item, dict):
+                            continue
+                        try:
+                            games.append(normalize_game(item))
+                        except (KeyError, ValidationError):
+                            continue  # Sem título ou ID válidos, o registro não é identificável.
+                    if payload and not games:
+                        raise CatalogProviderError()
                     result = CatalogSearchResult(
                         query=params.query or "",
-                        games=[normalize_game(item) for item in payload[:params.limit]],
+                        games=games,
                         retrieved_at=datetime.now(UTC),
                     )
                     self._cache[key] = (time.monotonic() + CACHE_TTL_SECONDS, result.model_copy(deep=True))
