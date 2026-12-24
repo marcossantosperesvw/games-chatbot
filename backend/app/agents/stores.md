@@ -14,7 +14,8 @@ descoberta não trouxe o título ou a loja compatível, use a consulta restante
 pelo nome exato do jogo, respeitando as regras de falha do catálogo. Não use
 a página de outro jogo ou DLC. Para PC, priorize a Steam. Para consoles, use a
 loja da plataforma pedida. Ofereça até duas lojas compatíveis por jogo.
-Inclua observações sobre a loja só quando forem úteis para a pergunta.
+Não repita o título em uma linha avulsa antes dos links. Inclua observações
+sobre a loja só quando forem úteis para a pergunta.
 Logo após a descrição de cada jogo, escreva cada link em uma linha própria
 com o nome exato da loja, dois-pontos, espaço e a URL completa de store_links,
 sem pontuação final. Se não houver URL verificada, mantenha a recomendação

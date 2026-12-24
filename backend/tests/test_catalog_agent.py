@@ -105,6 +105,11 @@ def test_empty_result_is_not_a_provider_failure():
     assert body["status"] == "empty"
     assert body["games"] == []
     assert not state.allowed_urls
+    assert "Fim das consultas" not in body["notice"]
+    final = asyncio.run(invoke(state, query="Outro"))
+    assert final["status"] == "empty"
+    assert "Fim das consultas de catálogo" in final["notice"]
+    assert not state.allowed_urls
 
 
 def test_title_match_precedes_other_candidates_and_missing_details_stay_absent():
