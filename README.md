@@ -37,7 +37,7 @@ incluir um tutorial do YouTube.
 
 ## Principais recursos
 
-- **Recomendações personalizadas.** Se você trocar a dupla por uma aventura solo, o assistente retoma as perguntas para entender o que você procura.
+- **Recomendações personalizadas.** Ao mudar de ideia, você pode corrigir só uma preferência. O assistente considera o restante da conversa, explica as diferenças entre jogos e pergunta quando falta um detalhe decisivo.
 - **Catálogo de jogos.** Busca por título, plataforma, gênero e modo de jogo na IGDB.
 - **Capas e lojas.** A recomendação final pode incluir a capa do jogo e links verificados de lojas como Steam e GOG.
 - **Respostas com fontes.** A busca opcional em documentos locais (RAG) identifica os trechos usados na explicação.
@@ -235,12 +235,14 @@ npm run build
 
 Os testes do [backend](backend/tests/) e do [frontend](frontend/tests/) simulam as integrações externas.
 As duas suítes usam [casos comuns](shared/trusted-store-cases.json) para validar links de lojas.
+O [guia de avaliação](backend/evals/README.md) descreve 21 cenários de conversa e a
+revisão cega das respostas. Consulte também o [relatório de qualidade](docs/qualidade-conversacional.md).
 
 ## Deploy na AWS
 
 O piloto roda no **AWS Lambda em São Paulo** (`sa-east-1`). O Lambda Web Adapter inicia o Uvicorn
 e o FastAPI serve a interface estática do Next.js e a API pela mesma URL HTTPS. O pacote do piloto
-mantém a busca documental desativada.
+inclui o índice lexical construído a partir de `knowledge/`. A configuração local mantém o RAG desligado por padrão.
 
 O atalho **Deploy · Abrir ChatQuest** aponta para a URL do piloto. Com `PUBLIC_CHAT=true`,
 a página abre sem senha. O modo privado continua disponível para instalações restritas.
@@ -437,7 +439,7 @@ O contrato completo está no [guia do backend](backend/README.md) e no Swagger.
 | A interface não abre | Execute também `npm run dev` em `frontend/`. Uvicorn não serve a interface |
 | “Não foi possível conectar ao servidor” | Backend ativo em `8000`, `NEXT_PUBLIC_API_URL` e origem em `CORS_ORIGINS` |
 | Porta ocupada | Confira se já existe um servidor. Evite iniciar processos duplicados |
-| HTTP `503` no chat | Chave/modelo e configuração. Confira também se `game_agent.md` está presente e legível |
+| HTTP `503` no chat | Chave/modelo e configuração. Confira também os arquivos Markdown em `backend/app/agents/` |
 | HTTP `502` no chat | Acesso ao modelo, saldo/limites e validade da saída. Examine logs locais sem expor segredos |
 | HTTP `504` | Prazo total excedido. Tente novamente manualmente, sem loops de reenvio |
 | Sem resultados IGDB | Credenciais Twitch, filtros e disponibilidade do catálogo. Ausência não prova inexistência do jogo |

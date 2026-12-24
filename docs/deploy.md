@@ -12,7 +12,7 @@ Disponibilize a revisão escolhida do monorepo no host. Use Python 3.14 com
 [instalação local](../README.md#execução-local). Preserve a estrutura de
 diretórios. O frontend importa `shared/trusted-stores.json` no build e o
 backend lê o mesmo arquivo ao importar a aplicação. Mantenha também
-`backend/app/agents/game_agent.md` legível pelo processo da API.
+os arquivos Markdown de `backend/app/agents/` legíveis pelo processo da API.
 
 O exemplo usa um domínio HTTPS e dois destinos privados.
 

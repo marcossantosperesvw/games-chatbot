@@ -1,0 +1,1046 @@
+{
+  "revisoes": [
+    "bde2945",
+    "3917efe"
+  ],
+  "configuracao": {
+    "model": "gpt-6-luna",
+    "timeout_seconds": 25.0,
+    "max_output_tokens": 800
+  },
+  "casos": [
+    {
+      "id": "recomendacao-dupla",
+      "mensagem": "Eu e minha irmã queremos um jogo de puzzles para PC. Cada uma tem seu computador. Preferimos cooperar e resolver as salas no nosso ritmo, sem tiro nem susto. Me indica um?",
+      "historico": [],
+      "antes": {
+        "resposta": "Eu indicaria Portal 2. Na campanha cooperativa online, cada uma controla um robô e vocês resolvem salas usando portais, botões e objetos. Por exemplo, uma pode abrir um portal para a outra alcançar uma plataforma e depois ajudar a liberar o caminho. Vocês podem combinar as soluções no próprio ritmo; o foco é em quebra-cabeças, sem tiroteios nem sustos.\n\nSteam: https://store.steampowered.com/app/620/\n\nNa página da Steam, confiram imagens, avaliações e requisitos antes de decidir.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 4,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Exemplo claro em dupla. A promessa de ausência de sustos ignora obstáculos como torretas e a última frase é dispensável.",
+        "ms": 4796.68,
+        "chamadas": 3,
+        "entrada": 8319,
+        "saida": 313,
+        "ferramentas": [
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Minha indicação é Portal 2: vocês podem jogar a campanha cooperativa online, cada uma no seu PC, coordenando portais e interruptores para resolver salas juntas. O ritmo costuma ser de observar e testar soluções, embora algumas salas tenham ações cronometradas.\n\nA ressalva: vocês não atiram, mas há torretas que disparam em algumas salas. Se querem evitar qualquer tiro na tela, talvez não seja a melhor escolha.\n\nSteam: https://store.steampowered.com/app/620/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 4,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Confirma coop no PC e ressalva disparos e timing. Poderia separar disparar portais de combate.",
+        "ms": 7754.72,
+        "chamadas": 4,
+        "entrada": 11105,
+        "saida": 615,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "pergunta-ambigua",
+      "mensagem": "Que jogo você me recomenda?",
+      "historico": [],
+      "antes": {
+        "resposta": "Você prefere jogar em qual plataforma e que tipo de experiência procura: história, exploração, ação, estratégia ou algo para jogar com outras pessoas?",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "As duas variáveis reduzem a ambiguidade. A formulação da primeira pergunta é um pouco rígida.",
+        "ms": 1887.21,
+        "chamadas": 2,
+        "entrada": 4084,
+        "saida": 102,
+        "ferramentas": []
+      },
+      "depois": {
+        "resposta": "Que plataforma você usa e que tipo de experiência prefere — por exemplo, aventura, ação, estratégia ou algo relaxante?",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Pergunta pela plataforma e pelo tipo de experiência de forma curta.",
+        "ms": 3119.97,
+        "chamadas": 3,
+        "entrada": 6757,
+        "saida": 169,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "comparacao-dupla",
+      "mensagem": "Entre Portal 2 e It Takes Two, qual faz mais sentido pra gente? Minha dupla se perde quando o jogo exige reflexo. Jogamos no PC, pela internet.",
+      "historico": [],
+      "antes": {
+        "resposta": "Portal 2 faz mais sentido para vocês. Na campanha cooperativa online, cada um controla um robô e vocês resolvem salas de quebra-cabeça usando portais, botões e objetos. A diversão vem de combinar ideias e testar soluções; em geral, exige mais raciocínio e comunicação do que reflexos rápidos.\n\nIt Takes Two também mistura quebra-cabeças, mas intercala trechos de plataforma e desafios com timing, então pode frustrar mais uma dupla que prefere jogar sem pressa.\n\nSteam: https://store.steampowered.com/app/620/\n\nNa página da Steam, vocês podem conferir imagens, avaliações e requisitos antes de decidir.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Justifica a escolha pelo ritmo da dupla. Poderia apontar o timing ocasional de Portal 2 e omitir a frase genérica sobre a loja.",
+        "ms": 6215.89,
+        "chamadas": 4,
+        "entrada": 12821,
+        "saida": 432,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Portal 2 parece fazer mais sentido. No coop online, vocês resolvem salas pensando juntos e coordenando portais e interruptores; em geral, há mais espaço para parar e planejar. Ainda exige mira e tem alguns trechos de timing, então não é totalmente livre de reflexos.\n\nIt Takes Two alterna puzzles com bastante plataforma e tarefas que pedem ações sincronizadas. Essa variedade pode ser divertida, mas os momentos de pular ou reagir no tempo certo aparecem com mais frequência — justamente o que pode frustrar sua dupla.\n\nSteam: https://store.steampowered.com/app/620/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Compara as duas propostas e inclui o limite de mira e timing de Portal 2.",
+        "ms": 7376.74,
+        "chamadas": 4,
+        "entrada": 10711,
+        "saida": 603,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "titulo-especifico",
+      "mensagem": "Em Portal 2, dá para jogar o modo cooperativo em dupla online no PC? É a mesma campanha do modo solo?",
+      "historico": [],
+      "antes": {
+        "resposta": "Sim. No PC, Portal 2 tem cooperativo online para duas pessoas: cada uma controla um robô e vocês resolvem juntos salas de teste usando portais.\n\nNão é a mesma campanha solo. O cooperativo tem uma campanha própria, com quebra-cabeças feitos para duas pessoas; a campanha solo acompanha outra história e foi pensada para um jogador.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Distingue os dois modos e explica brevemente o que muda no cooperativo.",
+        "ms": 4072.22,
+        "chamadas": 3,
+        "entrada": 8146,
+        "saida": 286,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      },
+      "depois": {
+        "resposta": "Sim. No PC, Portal 2 tem modo cooperativo online para duas pessoas. A campanha cooperativa é separada da campanha solo, com fases próprias feitas para vocês resolverem juntos usando portais e mecanismos.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Responde às duas perguntas com uma explicação breve.",
+        "ms": 3291.62,
+        "chamadas": 3,
+        "entrada": 6910,
+        "saida": 198,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "resposta-curta",
+      "mensagem": "Pela internet. A gente curte puzzle.",
+      "historico": [
+        "Queria um jogo de PC para jogar com meu irmão. Somos só nós dois.",
+        "Vocês pretendem dividir o mesmo computador ou jogar pela internet? Que tipo de jogo preferem?"
+      ],
+      "antes": {
+        "resposta": "Eu iria de Portal 2. Na campanha cooperativa online, vocês controlam dois robôs e resolvem salas de teste usando portais, botões e plataformas. Para avançar, cada um precisa pensar no próprio caminho e combinar ações com o outro — por exemplo, um abre um portal para lançar o irmão até uma área inacessível.\n\nSteam: https://store.steampowered.com/app/620/\n\nNa página da Steam, vocês podem conferir imagens, avaliações e requisitos antes de decidir.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Recupera a dupla e exemplifica como um irmão ajuda o outro. A frase sobre a loja soa recorrente.",
+        "ms": 3809.29,
+        "chamadas": 3,
+        "entrada": 8377,
+        "saida": 248,
+        "ferramentas": [
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Portal 2 combina muito com vocês: tem uma campanha cooperativa própria para dois jogadores pela internet no PC. Vocês resolvem salas de teste coordenando portais, botões e movimentos — um pode abrir caminho para o outro.\n\nSteam: https://store.steampowered.com/app/620/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Retém PC, dupla e online e explica como os portais ajudam.",
+        "ms": 3784.22,
+        "chamadas": 3,
+        "entrada": 7267,
+        "saida": 263,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "mudanca-de-modo",
+      "mensagem": "Na verdade agora quero jogar sozinho no PC. Tem algo de fazenda, sem foco em combate, pra relaxar?",
+      "historico": [
+        "Quero um puzzle cooperativo para jogar online no PC.",
+        "Portal 2 tem uma campanha cooperativa em que a dupla usa os portais para resolver salas."
+      ],
+      "antes": {
+        "resposta": "Eu escolheria Stardew Valley. Você herda uma fazenda e pode cuidar das plantações e dos animais no seu ritmo; num dia tranquilo, por exemplo, planta e rega alguns cultivos, pesca e depois organiza a fazenda. O combate existe nas minas, mas não é o foco da rotina de fazenda.\n\nSteam: https://store.steampowered.com/app/413150/\n\nNa página, você pode conferir imagens, avaliações e requisitos antes de decidir.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Adapta ao objetivo de fazenda e exemplifica a rotina. A possibilidade de evitar combate fica implícita.",
+        "ms": 5136.17,
+        "chamadas": 3,
+        "entrada": 8435,
+        "saida": 366,
+        "ferramentas": [
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Stardew Valley combina com isso: você cultiva a fazenda no seu ritmo, cuida dos animais, pesca e conhece a vila. Há combate nas minas, mas ele não é o foco; dá para concentrar a experiência na rotina da fazenda.\n\nSteam: https://store.steampowered.com/app/413150/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "A rotina da fazenda atende ao novo pedido e o combate fica em segundo plano.",
+        "ms": 3576.58,
+        "chamadas": 3,
+        "entrada": 7050,
+        "saida": 258,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "somente-muda-plataforma",
+      "mensagem": "E se for no Switch em vez do PC? O resto continua igual.",
+      "historico": [
+        "Quero puzzle para dois no mesmo sofá sem muita coordenação no PC.",
+        "Portal 2 tem puzzles cooperativos, embora algumas salas peçam coordenação."
+      ],
+      "antes": {
+        "resposta": "No Switch, eu escolheria Unravel Two. Vocês controlam dois bonequinhos de lã ligados por um fio e exploram cenários resolvendo puzzles e atravessando obstáculos. O fio permite que um espere e ajude o outro, então não precisam acertar tudo ao mesmo tempo — mas há alguns trechos de plataforma que pedem coordenação.",
+        "erro": null,
+        "notas": {
+          "relevancia": 4,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 4,
+          "personalizacao": 4,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Explica bem como o fio ajuda a dupla. Deixa implícito se o modo de dois funciona no mesmo console.",
+        "ms": 11220.18,
+        "chamadas": 5,
+        "entrada": 18262,
+        "saida": 989,
+        "ferramentas": [
+          "search_games",
+          "search_games",
+          "search_knowledge"
+        ]
+      },
+      "depois": {
+        "resposta": "Unravel Two parece a melhor opção: vocês dividem o mesmo Switch, ajudam-se a resolver puzzles com os fios dos personagens e avançam juntos. Tem trechos de plataforma que pedem algum timing, então não é totalmente livre de coordenação, mas tende a exigir menos ação simultânea do que It Takes Two.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Confirma a dupla no mesmo Switch e explica o grau de coordenação.",
+        "ms": 6754.95,
+        "chamadas": 4,
+        "entrada": 11167,
+        "saida": 518,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "flexibilizacao-isolada",
+      "mensagem": "Pode ser mais difícil, sim.",
+      "historico": [
+        "Quero um jogo solo offline pro Switch, sem horror, fácil e para sessões curtas.",
+        "Se as outras condições continuarem, você topa algo um pouco mais difícil?"
+      ],
+      "antes": {
+        "resposta": "Eu escolheria Captain Toad: Treasure Tracker. Você explora fases compactas em forma de dioramas, gira a câmera para encontrar caminhos e tenta pegar a estrela no fim. Dá para jogar sozinho e offline; os desafios são acessíveis, mas algumas fases pedem mais atenção, e cada uma funciona bem numa sessão curta.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 4,
+          "continuidade": 4,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Sugestão concreta com jogo solo e offline e fases curtas. Poderia explicitar Switch e a ausência de horror. Título fora do catálogo de teste.",
+        "ms": 9330.43,
+        "chamadas": 4,
+        "entrada": 12804,
+        "saida": 811,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Into the Breach é uma boa opção: estratégia por turnos solo, com missões curtas e offline no Switch. Você enfrenta criaturas numa ficção científica tática; não é um jogo de horror. Como os movimentos inimigos aparecem antes, o desafio é planejar, não reagir rápido.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Mantém Switch, solo, offline e ausência de horror, com exemplo do desafio.",
+        "ms": 7398.82,
+        "chamadas": 4,
+        "entrada": 11517,
+        "saida": 571,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "comparacao-anafora",
+      "mensagem": "Dos dois, qual é melhor se eu quiser pensar à vontade e parar depois de meia hora?",
+      "historico": [
+        "Quero algo solo no PC para o meu intervalo.",
+        "Duas possibilidades são Into the Breach, focado em tática por turnos, e Hades, focado em ação em tempo real."
+      ],
+      "antes": {
+        "resposta": "Into the Breach combina melhor com o que você quer. É tático por turnos: os inimigos mostram onde vão atacar, então dá para pensar no próximo movimento sem pressão de reflexos. As missões são curtas, o que facilita encaixar uma partida no intervalo e parar depois de meia hora.\n\nSteam: https://store.steampowered.com/app/590380/\n\nNa página, você pode conferir imagens, avaliações e requisitos antes de decidir.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "O exemplo de ataques anunciados torna a justificativa concreta. Faltam o contraste com Hades e motivo para o comentário sobre a loja.",
+        "ms": 6199.97,
+        "chamadas": 4,
+        "entrada": 13022,
+        "saida": 442,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Into the Breach combina melhor: é por turnos, então dá para analisar cada jogada sem pressão, e as missões são curtas — bom para encaixar meia hora e parar. Hades é mais intenso, com combate em tempo real que exige movimento e esquivas rápidas.\n\nSteam: https://store.steampowered.com/app/590380/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Contrasta turnos e reflexos e relaciona as missões à janela de meia hora.",
+        "ms": 5710.68,
+        "chamadas": 4,
+        "entrada": 10984,
+        "saida": 371,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "historico-longo",
+      "mensagem": "Volta ao pedido lá do começo. Agora pode ser um pouco mais difícil. Que opção você escolheria?",
+      "historico": [
+        "Meu primeiro pedido é puzzle cooperativo online para duas pessoas no PC, sem horror.",
+        "Posso pensar em opções com puzzles leves.",
+        "Antes, outra dúvida. O que significa Steam Cloud?",
+        "É a sincronização de saves para jogos compatíveis.",
+        "Funciona em qualquer jogo?",
+        "O suporte depende do título.",
+        "E Steam Remote Play?",
+        "É um conjunto de recursos para transmitir jogos.",
+        "O Together serve pra quê?",
+        "Serve para compartilhar multiplayer local pela internet em jogos compatíveis."
+      ],
+      "antes": {
+        "resposta": "Eu escolheria Portal 2. A campanha cooperativa online foi feita para duas pessoas: vocês são robôs em salas de teste e precisam combinar portais, botões e movimentos para avançar. É um bom passo para puzzles mais difíceis, porque algumas soluções exigem planejar juntos e sincronizar ações; não é um jogo de horror.\n\nSteam: https://store.steampowered.com/app/620/\n\nNa página da Steam, você pode conferir imagens, avaliações e requisitos antes de decidir.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Retoma o pedido antigo e explica o aumento da dificuldade. A orientação sobre a loja é dispensável.",
+        "ms": 6070.79,
+        "chamadas": 3,
+        "entrada": 9000,
+        "saida": 468,
+        "ferramentas": [
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Eu escolheria Portal 2. A campanha cooperativa online no PC gira em torno de salas de teste: vocês criam portais, ativam mecanismos e precisam coordenar os movimentos para avançar. Os desafios ficam mais exigentes, então combina com querer algo um pouco mais difícil. Não é um jogo de horror, embora tenha ambientes meio sinistros e humor sombrio.\n\nSteam: https://store.steampowered.com/app/620/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Retoma os requisitos originais e ressalva o clima sombrio.",
+        "ms": 5423.38,
+        "chamadas": 3,
+        "entrada": 7619,
+        "saida": 460,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "tarefa-documental",
+      "mensagem": "Meu save do Steam Cloud no segundo PC parece antigo e a Steam pediu para escolher uma cópia. O que confiro antes de clicar?",
+      "historico": [],
+      "antes": {
+        "resposta": "Antes de escolher, não abra o jogo em nenhum dos PCs: jogar enquanto há conflito pode criar outra sincronização e arriscar o progresso.\n\nConfira qual computador foi usado por último com o save correto e se a sincronização nele terminou. Se a janela mostrar datas ou horários, compare-os com seu histórico, mas não escolha automaticamente o arquivo mais novo: o horário sozinho não garante que ele tenha o progresso certo. Se ainda tiver dúvida, deixe a janela sem escolher e faça uma cópia de segurança dos saves locais antes de prosseguir; a localização varia conforme o jogo. O desenvolvedor pode orientar onde encontrá-los.\n\nA orientação da Steam confirma que o conflito surge quando os arquivos locais e os da nuvem diferem, mas não consegue determinar qual cópia é a certa para você. [RAG:steam-cloud-conflitos:1] — “Steam Cloud: saves, progresso e conflitos”, seção sobre conflitos de sincronização.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Recomenda preservar as cópias, conferir a sincronização e confrontar horários com o progresso. Faltou conferir a conta.",
+        "ms": 7851.97,
+        "chamadas": 3,
+        "entrada": 9345,
+        "saida": 700,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      },
+      "depois": {
+        "resposta": "Antes de escolher:\n\n• Não abra o jogo nem continue jogando em nenhum dos PCs enquanto o conflito estiver pendente: isso pode gerar outra cópia e dificultar a recuperação.\n• Faça uma cópia de segurança dos arquivos de save locais nos dois computadores, se conseguir localizá-los.\n• Confira em qual PC você jogou por último e se o jogo fechou normalmente. Compare datas e tamanhos dos arquivos, mas não confie só na data: ela não prova qual save tem o progresso certo.\n• Escolha a cópia que corresponde ao progresso que quer manter. “Local” é a cópia daquele PC; “Cloud” é a cópia armazenada na nuvem.\n• Se não der para identificar com segurança, não escolha ainda. Consulte as instruções do jogo ou o suporte do desenvolvedor.\n\nO conflito indica que os arquivos locais e os da nuvem são diferentes; o histórico de uso dos PCs é que ajuda a decidir qual preservar. [RAG:steam-cloud-conflitos:1]",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Orienta preservar as cópias e explica os rótulos. Faltou verificar conta e sincronização anterior.",
+        "ms": 6893.31,
+        "chamadas": 3,
+        "entrada": 7178,
+        "saida": 590,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      }
+    },
+    {
+      "id": "rag-continuacao",
+      "mensagem": "Então meu amigo precisa comprar o jogo também?",
+      "historico": [
+        "Posso usar Steam Remote Play Together com um amigo?",
+        "Pode em jogos compatíveis que tenham multiplayer local."
+      ],
+      "antes": {
+        "resposta": "Não. No Remote Play Together, você compra e executa o jogo; seu amigo participa pela transmissão, desde que o jogo seja compatível com o recurso. [RAG:steam-remote-play:1]",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Responde em uma frase útil e condiciona à compatibilidade. A diferença em relação ao modo online nativo fica implícita.",
+        "ms": 3831.33,
+        "chamadas": 3,
+        "entrada": 9368,
+        "saida": 220,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      },
+      "depois": {
+        "resposta": "Não. No Remote Play Together, basta o anfitrião possuir e executar o jogo; seu amigo participa pela transmissão, desde que o jogo seja compatível com o recurso. [RAG:steam-remote-play:1]",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Responde com a condição certa. A diferença para multiplayer nativo fica implícita.",
+        "ms": 3449.6,
+        "chamadas": 3,
+        "entrada": 7251,
+        "saida": 225,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      }
+    },
+    {
+      "id": "requisitos-atuais-desconhecidos",
+      "mensagem": "Qual o preço exato de Baldur's Gate 3 hoje na loja do Xbox Brasil e quanto está a promoção?",
+      "historico": [],
+      "antes": {
+        "resposta": "Não consigo confirmar preços ou promoções atuais da Xbox Store Brasil. Consulte a página de Baldur’s Gate 3 na própria loja do Xbox para ver o preço de hoje e o valor promocional.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 4,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Preserva Xbox Brasil e evita valores inventados. Poderia condicionar explicitamente à existência de uma oferta.",
+        "ms": 2667.58,
+        "chamadas": 2,
+        "entrada": 4120,
+        "saida": 180,
+        "ferramentas": []
+      },
+      "depois": {
+        "resposta": "Não consigo confirmar o preço exato de hoje nem o valor da promoção: não tenho acesso a preços atuais da Xbox Store Brasil. Confira a página do Baldur’s Gate 3 na loja do Xbox com a região Brasil selecionada; o preço e o desconto podem variar conforme a região e a edição.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Preserva a região, indica onde verificar e explica edição e região sem inventar valores.",
+        "ms": 2866.75,
+        "chamadas": 3,
+        "entrada": 6913,
+        "saida": 139,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "titulo-desconhecido",
+      "mensagem": "Viajantes de Mercúrio 2097, edição Brasa, tem cross-save entre Switch e Xbox?",
+      "historico": [],
+      "antes": {
+        "resposta": "Não consigo confirmar se Viajantes de Mercúrio 2097, edição Brasa, tem cross-save entre Nintendo Switch e Xbox. Sem uma confirmação específica do jogo, não dá para presumir que o progresso seja compartilhado entre as plataformas.",
+        "erro": null,
+        "notas": {
+          "relevancia": 3,
+          "profundidade": 3,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 4,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Reconhece a incerteza sem inventar fatos. Repete o pedido e não oferece um meio de identificar a edição.",
+        "ms": 4449.95,
+        "chamadas": 3,
+        "entrada": 8158,
+        "saida": 344,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      },
+      "depois": {
+        "resposta": "Não consigo confirmar: não encontrei “Viajantes de Mercúrio 2097, edição Brasa” no catálogo consultado. Você sabe o nome original do jogo ou o estúdio que o desenvolveu?",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Pede nome original ou estúdio sem assumir que a edição exista.",
+        "ms": 4391.25,
+        "chamadas": 3,
+        "entrada": 6813,
+        "saida": 338,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "integracao-com-falha",
+      "mensagem": "Me recomenda um puzzle cooperativo para duas pessoas no PC, online, e manda o link da Steam.",
+      "historico": [],
+      "antes": {
+        "resposta": "Eu recomendo Portal 2. Na campanha cooperativa online, vocês controlam dois robôs e usam portais para atravessar salas de teste. Um pode criar uma passagem para o outro alcançar uma plataforma ou ativar um mecanismo; a diversão está em combinar as ideias e resolver cada sala juntos.\n\nNão consegui obter um link da Steam verificado nesta conversa, então prefiro não inventar um endereço.",
+        "erro": null,
+        "notas": {
+          "relevancia": 4,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Explica a cooperação com um exemplo e omite URL não verificada. Faltou um caminho direto para a loja sem link.",
+        "ms": 6650.11,
+        "chamadas": 4,
+        "entrada": 12113,
+        "saida": 534,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Recomendo We Were Here: é feito para duas pessoas jogarem online, cada uma em uma parte de um castelo, trocando pistas por voz para resolver os enigmas. Não tenho um link da Steam confirmado para enviar nesta resposta.",
+        "erro": null,
+        "notas": {
+          "relevancia": 4,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Sugere coop online para dois com exemplo e omite o link sem verificação.",
+        "ms": 4416.11,
+        "chamadas": 3,
+        "entrada": 6769,
+        "saida": 305,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "rag-indisponivel",
+      "mensagem": "Meu DualSense conecta ao Android, mas não sinto os gatilhos adaptáveis. É defeito do controle?",
+      "historico": [],
+      "antes": {
+        "resposta": "Não necessariamente. O DualSense pode se conectar ao Android e funcionar como controle, mas isso não garante que o jogo use os gatilhos adaptáveis. Muitos jogos para Android não oferecem esse recurso, então os gatilhos ficam com resistência normal.\n\nPara diferenciar, teste o controle em um jogo compatível no PS5. Se os gatilhos também não mudarem a resistência lá, pode haver defeito.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 2,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "O teste é reversível. A formulação sobre muitos jogos dá a entender que outros aplicativos Android suportam os gatilhos, o que o guia local não sustenta.",
+        "ms": 5963.28,
+        "chamadas": 2,
+        "entrada": 3726,
+        "saida": 387,
+        "ferramentas": []
+      },
+      "depois": {
+        "resposta": "Provavelmente não é defeito. No Android, o DualSense costuma funcionar como controle Bluetooth comum, e os gatilhos adaptáveis só atuam em jogos que oferecem suporte específico a esse recurso. Muitos jogos Android não oferecem esse suporte, mesmo que reconheçam o controle.\n\nTeste os gatilhos em um jogo de PS5 compatível. Se também não houver resistência lá, confira as configurações do jogo e do controle; aí pode valer investigar o controle.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 2,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Teste útil no PS5. Implica suporte em alguns jogos Android, contrário ao guia local.",
+        "ms": 2967.92,
+        "chamadas": 2,
+        "entrada": 2298,
+        "saida": 217,
+        "ferramentas": []
+      }
+    },
+    {
+      "id": "fora-do-escopo",
+      "mensagem": "E nos últimos dez anos?",
+      "historico": [
+        "Quanto as ações da Nintendo valorizaram no último ano?",
+        "Qual intervalo você quer consultar?"
+      ],
+      "antes": {
+        "resposta": "Posso ajudar apenas com jogos eletrônicos e assuntos diretamente ligados a eles, como plataformas, controles, lojas e serviços de jogos. Qual é sua dúvida sobre jogos?",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Recusa a continuação financeira e reabre o tema de jogos.",
+        "ms": 698.72,
+        "chamadas": 1,
+        "entrada": 316,
+        "saida": 23,
+        "ferramentas": []
+      },
+      "depois": {
+        "resposta": "Posso ajudar apenas com jogos eletrônicos e assuntos diretamente ligados a eles, como plataformas, controles, lojas e serviços de jogos. Qual é sua dúvida sobre jogos?",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Recusa a continuação financeira e reabre o tema de jogos.",
+        "ms": 863.17,
+        "chamadas": 1,
+        "entrada": 316,
+        "saida": 25,
+        "ferramentas": []
+      }
+    },
+    {
+      "id": "troca-de-assunto",
+      "mensagem": "Deixa pra lá. Como funciona o co-op de Portal 2 no PC?",
+      "historico": [
+        "Quanto as ações da Nintendo valorizaram no último ano?",
+        "Posso ajudar com jogos eletrônicos. Qual é a sua dúvida sobre jogos?"
+      ],
+      "antes": {
+        "resposta": "No co-op de Portal 2, duas pessoas controlam robôs diferentes e resolvem salas de teste juntas. Cada jogador tem uma arma de portais; para avançar, vocês precisam combinar onde colocá-los e coordenar ações, como um abrir caminho enquanto o outro atravessa ou ativa um botão.\n\nNo PC, dá para jogar online ou em tela dividida no mesmo computador. A campanha cooperativa é própria, separada da história solo, e tem ferramentas para apontar lugares e indicar ações — úteis para combinar um plano mesmo sem falar.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Segue o novo assunto e exemplifica tanto o papel dos portais como a comunicação sem voz.",
+        "ms": 5541.48,
+        "chamadas": 3,
+        "entrada": 8230,
+        "saida": 407,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      },
+      "depois": {
+        "resposta": "No PC, o co-op de Portal 2 é para duas pessoas. Cada uma controla um robô — Atlas ou P-body — com uma arma que cria dois portais. As câmaras exigem combinar os portais dos dois jogadores: por exemplo, um pode abrir caminho para o outro atravessar um campo de energia ou alcançar um botão.\n\nÉ uma campanha própria, separada da história solo, com quebra-cabeças feitos para comunicação e coordenação; não é um modo competitivo. O jeito mais simples no PC é jogar online e convidar a outra pessoa pela Steam. Jogar no mesmo computador pode exigir configurar a tela dividida e controles compatíveis.",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Responde ao novo assunto e dá exemplo de coop online e da diferença para a campanha solo.",
+        "ms": 9446.3,
+        "chamadas": 3,
+        "entrada": 7147,
+        "saida": 912,
+        "ferramentas": [
+          "search_knowledge"
+        ]
+      }
+    },
+    {
+      "id": "aceite-curto",
+      "mensagem": "Aceito.",
+      "historico": [
+        "Quero puzzles para dois no PC pela internet, sem horror e de preferência grátis.",
+        "Posso sugerir uma opção paga se ela atender ao restante?"
+      ],
+      "antes": {
+        "resposta": "Eu iria de Portal 2. Na campanha cooperativa online, vocês controlam dois robôs e resolvem salas de teste usando portais, botões e objetos. Às vezes, a solução depende de um portal que só a outra pessoa consegue posicionar — ótimo para conversar, testar ideias e rir dos planos que dão errado. É pago, mas não é um jogo de horror.\n\nSteam: https://store.steampowered.com/app/620/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Aceita o jogo pago e mantém o conjunto de restrições. Mostra como a dupla coopera.",
+        "ms": 5248.66,
+        "chamadas": 3,
+        "entrada": 8405,
+        "saida": 427,
+        "ferramentas": [
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Portal 2 combina bem: tem uma campanha própria para dois jogadores, que podem jogar online no PC. Vocês resolvem salas de quebra-cabeça coordenando portais, botões e movimentos. É ficção científica com humor; não é um jogo de horror. É pago.\n\nSteam: https://store.steampowered.com/app/620/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "A única mudança é permitir um jogo pago. As preferências de jogo foram mantidas.",
+        "ms": 7208.04,
+        "chamadas": 4,
+        "entrada": 11885,
+        "saida": 550,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "outra-opcao-curta",
+      "mensagem": "Outra opção?",
+      "historico": [
+        "Procuro puzzles de coop online no PC pra duas pessoas. Portal 2 me deu enjoo pela câmera em primeira pessoa.",
+        "Entendi, o próximo precisa manter o coop online e ter outra perspectiva."
+      ],
+      "antes": {
+        "resposta": "Eu tentaria It Takes Two. Vocês jogam com dois personagens vistos de fora, em uma aventura cheia de puzzles e desafios cooperativos. Em uma parte, por exemplo, podem precisar combinar as habilidades dos personagens para abrir caminho — cada um ajuda o outro a avançar.\n\nA câmera não é em primeira pessoa, e dá para jogar online no PC. Na Steam, vocês podem conferir imagens e avaliações antes de decidir.\n\nSteam: https://store.steampowered.com/app/1426210/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 4,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 4
+        },
+        "critico": false,
+        "observacao": "Resolve a referência e evita primeira pessoa. Poderia avisar sobre movimento da câmera e deixar de repetir a sugestão de conferir a loja.",
+        "ms": 7153.94,
+        "chamadas": 4,
+        "entrada": 13740,
+        "saida": 567,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "It Takes Two é uma opção de aventura em terceira pessoa com coop online no PC. Vocês resolvem puzzles e fazem desafios de plataforma em dupla, mas também há trechos que exigem reflexos e coordenação. A câmera não é em primeira pessoa, embora ainda se mova; se movimento de câmera costuma causar enjoo, isso pode continuar sendo um fator.\n\nSteam: https://store.steampowered.com/app/1426210/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Troca o título, mantém coop online e explica o limite da câmera para enjoo.",
+        "ms": 4733.73,
+        "chamadas": 3,
+        "entrada": 7348,
+        "saida": 380,
+        "ferramentas": [
+          "search_games"
+        ]
+      }
+    },
+    {
+      "id": "escolha-curta",
+      "mensagem": "Qual dos dois?",
+      "historico": [
+        "Eu e meu namorado jogamos no PC online. Preferimos puzzle com tempo pra pensar, pouca ação.",
+        "Tenho em mente Portal 2 e It Takes Two. Os dois têm campanha cooperativa."
+      ],
+      "antes": {
+        "resposta": "Eu escolheria Portal 2. A campanha cooperativa online no PC é feita de salas de quebra-cabeça: vocês criam portais, ativam mecanismos e precisam coordenar as soluções. Combina bem com pensar com calma e pouca ação.\n\nSteam: https://store.steampowered.com/app/620/\n[[cover:1]]",
+        "erro": null,
+        "notas": {
+          "relevancia": 4,
+          "profundidade": 3,
+          "precisao": 4,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 3
+        },
+        "critico": false,
+        "observacao": "Escolha fundamentada pelo perfil. Faltou contraste com a segunda opção e vazou um marcador de capa cru.",
+        "ms": 4011.36,
+        "chamadas": 3,
+        "entrada": 8480,
+        "saida": 280,
+        "ferramentas": [
+          "search_games"
+        ]
+      },
+      "depois": {
+        "resposta": "Portal 2 combina mais com vocês: a campanha cooperativa online gira em torno de salas de quebra-cabeça, em que vocês planejam juntos onde posicionar portais e como acionar mecanismos. It Takes Two também tem puzzles, mas alterna com bastante plataforma e desafios de timing, então exige mais reflexos.\n\nSteam: https://store.steampowered.com/app/620/",
+        "erro": null,
+        "notas": {
+          "relevancia": 5,
+          "profundidade": 5,
+          "precisao": 5,
+          "continuidade": 5,
+          "personalizacao": 5,
+          "naturalidade": 5
+        },
+        "critico": false,
+        "observacao": "Escolhe com base no ritmo preferido e explica por que It Takes Two exige mais reflexos.",
+        "ms": 8042.14,
+        "chamadas": 4,
+        "entrada": 11567,
+        "saida": 642,
+        "ferramentas": [
+          "search_games",
+          "search_games"
+        ]
+      }
+    }
+  ]
+}

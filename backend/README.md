@@ -128,7 +128,9 @@ com argumentos tipados, dentro dos limites por requisição.
 
 Antes do agente, uma chamada ao modelo classifica a mensagem atual como relacionada
 a jogos ou fora do escopo. Ela recebe as últimas oito mensagens do histórico
-(até 1.000 caracteres cada) para entender continuações curtas. Pedidos externos,
+(até 1.000 caracteres cada) para entender continuações curtas. De mensagens
+longas, o classificador recebe o início e o fim para conservar tanto o assunto
+quanto uma pergunta final. O agente recebe o histórico validado completo. Pedidos externos,
 inclusive continuações de um assunto que o assistente aceitou por engano, recebem
 uma resposta fixa com HTTP 200; o agente e suas ferramentas não são executados.
 Uma decisão inválida do classificador retorna HTTP 502. Essa etapa usa tokens da
@@ -315,19 +317,32 @@ sobre características estáveis dos jogos. A resposta prioriza o título e a ra
 da escolha. Uma resposta como “aceito” flexibiliza apenas a preferência negociada.
 Links de loja continuam restritos aos resultados verificados na requisição.
 
-As regras e exemplos ficam em [`app/agents/game_agent.md`](app/agents/game_agent.md).
-O módulo `app/agents/game_agent.py` lê esse arquivo em UTF-8 a cada criação do
+As regras gerais ficam em [`app/agents/game_agent.md`](app/agents/game_agent.md).
+O agente carrega também `stores.md`, `knowledge.md` e `videos.md` conforme a
+disponibilidade do catálogo, do índice e da busca de vídeos autorizada. Um
+índice só com guias gerais é identificado como tal. Sem credenciais válidas
+na configuração local, o agente omite a ferramenta de catálogo. Essa checagem
+de configuração não testa a autenticação remota.
+
+O módulo [conversation.py](app/agents/conversation.py) reconhece continuações
+curtas como “Aceito” após uma pergunta ou “Qual dos dois?”. Ele acrescenta uma
+orientação fixa, sem copiar o texto do usuário para as instruções, chamar outro
+modelo ou persistir um perfil. A interpretação das demais referências e
+preferências depende do histórico enviado e do modelo.
+
+O módulo `app/agents/game_agent.py` lê os arquivos em UTF-8 a cada criação do
 agente e passa o texto para `Agent(instructions=...)`. Salvar o Markdown é suficiente
 para a próxima requisição; não é necessário reiniciar ao editar somente esse arquivo.
 Uma requisição em andamento continua com as instruções já carregadas. Ajustar o
 texto muda o comportamento solicitado ao modelo, sem treinar um modelo novo ou
 adicionar dados externos. A redação das respostas e a obediência podem variar.
-O arquivo deve acompanhar o backend no deploy; se ausente, vazio ou ilegível, o
+Os arquivos devem acompanhar o backend. Se um arquivo necessário estiver ausente, vazio ou ilegível, o
 chat retorna HTTP 503, sem fallback silencioso para regras antigas.
 
 Os testes automatizados cobrem o contrato e as ferramentas sem custo de API.
 Avalie também pedidos ambíguos, correções e conversas independentes na interface;
-respostas reais usam créditos da OpenAI.
+respostas reais usam créditos da OpenAI. O [protocolo de avaliação](evals/README.md)
+inclui cenários com histórico fixo, falha de ferramentas e comparações entre títulos.
 
 ## Tutoriais do YouTube
 
