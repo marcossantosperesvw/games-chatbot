@@ -32,3 +32,19 @@ def test_read_failure_does_not_expose_internal_details(monkeypatch, error):
     with pytest.raises(AIConfigurationError) as captured:
         game_agent.load_instructions()
     assert "internal-path" not in str(captured.value)
+
+
+@pytest.mark.parametrize("filename, capability", [
+    ("STORES_PATH", "catalog"), ("KNOWLEDGE_PATH", "knowledge"), ("VIDEOS_PATH", "videos"),
+])
+def test_optional_file_is_required_only_when_its_tool_is_active(monkeypatch, tmp_path, filename, capability):
+    path = tmp_path / "optional.md"
+    monkeypatch.setattr(game_agent, filename, path)
+    flags = dict(catalog=False, knowledge=False, videos=False)
+    assert game_agent._instructions(game_agent.AgentCapabilities(**flags), None)
+    flags[capability] = True
+    enabled = game_agent.AgentCapabilities(**flags)
+    with pytest.raises(AIConfigurationError):
+        game_agent._instructions(enabled, None)
+    path.write_text("Orientação revisada.", encoding="utf-8")
+    assert "Orientação revisada." in game_agent._instructions(enabled, None)

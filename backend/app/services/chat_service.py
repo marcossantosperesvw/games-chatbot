@@ -24,6 +24,8 @@ async def generate_reply(
     videos: YouTubeClient | None = None,
 ) -> AssistantMessage:
     settings = get_ai_settings()
+    if isinstance(catalog, IGDBClient) and not catalog.configured:
+        catalog = None
     messages = [item.model_dump() for item in request.history]
     messages.append({"role": "user", "content": request.message})
     context = CatalogContext(catalog=catalog, knowledge=knowledge, videos=videos,
@@ -32,6 +34,7 @@ async def generate_reply(
         catalog=catalog is not None,
         knowledge=knowledge is not None,
         videos=request.include_videos and videos is not None,
+        general_knowledge_only=isinstance(knowledge, KnowledgeStore) and not knowledge.has_game_documents,
     )
 
     try:
@@ -43,7 +46,7 @@ async def generate_reply(
                 max_retries=0,
             ) as client:
                 # Validar o Markdown antes até da classificação paga de escopo.
-                agent = create_game_agent(settings, client, capabilities=capabilities)
+                agent = create_game_agent(settings, client, capabilities=capabilities, request=request)
                 if not await is_game_related(request, client, settings):
                     return AssistantMessage(content=OUT_OF_SCOPE_REPLY)
                 context.embedding_client = client
@@ -65,7 +68,12 @@ async def generate_reply(
         raise AIProviderError()
     validate_reply_urls(content, context)
     validate_reply_citations(content, context)
+    original = content
     content, covers = extract_covers(content, context)
     content, attachments = extract_video(content, context)
+    # Verificar o texto efetivamente enviado, inclusive URLs formadas ao retirar marcadores.
+    if content != original:
+        validate_reply_urls(content, context)
+        validate_reply_citations(content, context)
     return AssistantMessage(content=content, videos=attachments, covers=covers,
                             store_links=selected_store_links(content, context))

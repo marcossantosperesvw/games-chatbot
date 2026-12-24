@@ -41,6 +41,9 @@ def test_agent_exposes_only_available_tools_and_reserves_final_turn(catalog, kno
     assert [tool.name for tool in agent.tools] == [name for name, _ in expected]
     assert agent.instructions.startswith(load_instructions())
     assert "Capacidades" in agent.instructions
+    assert ("## Onde conhecer" in agent.instructions) is catalog
+    assert ("## Recuperação documental" in agent.instructions) is knowledge
+    assert ("## Tutoriais em vídeo" in agent.instructions) is videos
     dynamic = capabilities.instructions()
     assert ("Catálogo: search_games disponível" in dynamic) is catalog
     assert ("Catálogo indisponível" in dynamic) is (not catalog)

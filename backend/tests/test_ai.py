@@ -105,8 +105,9 @@ def test_sdk_sends_history_once_and_disables_storage_and_traces(monkeypatch):
 
 
 @pytest.mark.parametrize("rule", [
-    "Aplique a mesma investigação a cada nova busca",
-    "Só plataforma, modo e nome do gênero não bastam nessa mudança",
+    "evite repetir perguntas já respondidas",
+    "Se a pessoa rejeitou uma sugestão, use o motivo",
+    "Ao mudar de gênero, modo ou objetivo, reavalie quais preferências ainda se aplicam",
     "Não herde automaticamente o gênero ou a experiência da busca anterior",
     "pare após a pergunta, sem consultar ferramentas",
     "Multiplayer não comprova competição",
@@ -115,16 +116,20 @@ def test_sdk_sends_history_once_and_disables_storage_and_traces(monkeypatch):
     "Não transfira características, plataformas, modos ou links entre jogos",
     "Evite narrar consultas, tentativas, falhas, filtros, fontes ou ferramentas",
     "Mude apenas o critério que a pessoa aceitou flexibilizar",
-    "Complete dados ausentes com conhecimento geral confiável",
-    "Inclua os links de loja na primeira recomendação",
+    "use conhecimento geral confiável apenas sobre características estáveis",
+    "Em rate_limited ou unavailable, siga com as evidências disponíveis sem insistir na consulta",
+    "Inclua os links de loja na primeira recomendação, exceto se a pessoa pedir sem links",
     "Para PC, priorize a Steam",
+    "Omita a capa se a ferramenta não retornou o marcador nesta mensagem",
+    "Inclua uma observação concreta sobre cada opção",
+    "Separe fatos sobre os jogos de juízos",
     "um exemplo concreto de como se joga",
     "Não use Markdown",
 ])
 def test_sdk_receives_recommendation_rules(monkeypatch, rule):
     """Confere configuração enviada; não avalia obediência de um modelo real."""
     sent, _ = install_transport(monkeypatch, text="Você quer competir de que forma?")
-    asyncio.run(chat_service.generate_reply(request()))
+    asyncio.run(chat_service.generate_reply(request(), catalog=SimpleNamespace()))
     # Normalizar apenas espaços para permitir reformatar as linhas do prompt.
     assert rule in " ".join(sent[0]["instructions"].split())
 
@@ -237,3 +242,49 @@ def test_accepts_output_at_unicode_limit_without_truncating(monkeypatch):
     install_transport(monkeypatch, text="🎮" * 4000)
     result = asyncio.run(chat_service.generate_reply(request()))
     assert result.content == "🎮" * 4000
+
+
+def test_sdk_adds_only_a_trusted_hint_for_the_current_reply(monkeypatch):
+    sent, _ = install_transport(monkeypatch)
+    history = [
+        {"role": "user", "content": "Preciso de coop no PC."},
+        {"role": "assistant", "content": "Segredo de teste. Posso considerar jogos pagos?"},
+    ]
+    follow_up = ChatRequest(conversation_id=uuid4(), message="Aceito.", history=history)
+    asyncio.run(chat_service.generate_reply(follow_up))
+    asyncio.run(chat_service.generate_reply(request()))
+    assert "## Continuidade deste turno" in sent[0]["instructions"]
+    assert "## Continuidade deste turno" not in sent[1]["instructions"]
+    assert "Segredo de teste" not in sent[0]["instructions"]
+    assert sent[0]["input"] == history + [{"role": "user", "content": "Aceito."}]
+
+
+def test_missing_igdb_credentials_disable_catalog_without_a_failed_tool_call(monkeypatch):
+    monkeypatch.delenv("IGDB_CLIENT_SECRET", raising=False)
+    monkeypatch.setenv("RAG_ENABLED", "false")
+    sent, _ = install_transport(monkeypatch)
+    with TestClient(app) as client:
+        response = client.post("/api/chat", json=request().model_dump(mode="json"))
+    assert response.status_code == 200
+    assert len(sent) == 1
+    assert not sent[0].get("tools")
+    assert "Catálogo indisponível" in sent[0]["instructions"]
+    assert "## Onde conhecer" not in sent[0]["instructions"]
+
+
+@pytest.mark.parametrize("marker", ["[[cover:1]]", "[[CAPA:1]]", "[cover:1]"])
+def test_unverified_cover_never_leaks_into_the_next_turn(monkeypatch, marker):
+    install_transport(monkeypatch, text=f"Um jogo de puzzles.\n{marker}")
+    message = asyncio.run(chat_service.generate_reply(request()))
+    assert message.content == "Um jogo de puzzles."
+    assert not message.covers
+
+
+@pytest.mark.parametrize("text", [
+    "https:[CAPA:1]//example.com", "[RA[CAPA:1]G:inventada:1]",
+    "[RAG:inventada:1", "[rag:inventada:1]", "[RAG :inventada:1]",
+])
+def test_validates_links_and_citations_in_the_displayed_text(monkeypatch, text):
+    install_transport(monkeypatch, text=text)
+    with TestClient(app) as client:
+        assert client.post("/api/chat", json=request().model_dump(mode="json")).status_code == 502

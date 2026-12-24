@@ -207,6 +207,8 @@ def test_unqueried_and_malformed_video_markers_are_rejected(text):
 
 
 def test_api_real_sdk_attaches_only_consulted_video_and_survives_youtube_failure(monkeypatch):
+    monkeypatch.setenv("IGDB_CLIENT_ID", "test-client")
+    monkeypatch.setenv("IGDB_CLIENT_SECRET", "test-secret")
     monkeypatch.setenv("OPENAI_API_KEY", "fake-openai-key")
     monkeypatch.setenv("OPENAI_MODEL", "fake-model")
     monkeypatch.delenv("YOUTUBE_API_KEY", raising=False)

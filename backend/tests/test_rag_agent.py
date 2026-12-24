@@ -161,6 +161,7 @@ def test_real_sdk_retrieves_context_and_generates_cited_reply(monkeypatch, mode)
     assert {tool["name"] for tool in sent[0]["tools"]} == {"search_knowledge"}
     assert "Catálogo indisponível" in sent[0]["instructions"]
     assert "RAG: search_knowledge disponível" in sent[0]["instructions"]
+    assert "game igual ao nome exato" in sent[0]["instructions"]
     assert len(embeddings) == (1 if mode == "semantic" else 0)
     if embeddings:
         assert embeddings[0]["model"] == "fake-embedding-model"
@@ -206,6 +207,8 @@ def test_api_general_corpus_with_real_sdk_and_mocked_provider(monkeypatch, tmp_p
         response = client.post("/api/chat", json={"conversation_id":str(uuid4()),
                                                   "message":"DualSense no PC precisa de USB para resposta tátil?"})
     assert response.status_code == 200 and citation in response.json()["message"]["content"]
+    assert "apenas guias gerais" in sent[0]["instructions"]
+    assert "game igual ao nome exato" not in sent[0]["instructions"]
     assert len(sent) == 2 and not embeddings
     result = next(item for item in sent[1]["input"] if item.get("type") == "function_call_output")
     passage = json.loads(result["output"])["passages"][0]

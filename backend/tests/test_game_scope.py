@@ -115,3 +115,28 @@ def test_unknown_scope_decision_fails_closed(scope_transport, monkeypatch):
             "conversation_id": str(uuid4()), "message": "Uma pergunta qualquer",
         })
     assert response.status_code == 502
+
+
+def test_scope_keeps_the_last_question_without_truncating_agent_input(scope_transport, monkeypatch):
+    decisions, sent = scope_transport
+    decisions.append("JOGOS")
+    agent_input = []
+    history = [
+        {"role": "user", "content": "Quero jogos de estratégia no PC."},
+        {"role": "assistant", "content": "Sobre jogos de estratégia. " + "x" * 1500 + " Prefere turnos?"},
+    ]
+
+    async def run(*args, **kwargs):
+        agent_input.extend(kwargs["input"])
+        return SimpleNamespace(final_output="Você pode pensar antes de cada movimento.")
+
+    monkeypatch.setattr(chat_service.Runner, "run", run)
+    with TestClient(app) as client:
+        response = client.post("/api/chat", json={
+            "conversation_id": str(uuid4()), "history": history, "message": "Sim.",
+        })
+    assert response.status_code == 200
+    excerpt = json.loads(sent[0]["input"][0]["content"])["history"][-1]["content"]
+    assert len(excerpt) == 1000
+    assert excerpt.startswith("Sobre jogos de estratégia.") and excerpt.endswith("Prefere turnos?")
+    assert agent_input == history + [{"role": "user", "content": "Sim."}]
